@@ -1,0 +1,25 @@
+[project]
+name = "analytics-cup"
+version = "0.1.0"
+description = "Analytics Cup 2.0 (SkillCorner x PySport) - football body pose under pressure"
+license = "MIT"
+license-files = ["LICENSE.md"]
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "huggingface-hub>=0.25",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "requests>=2.32",
+    "tqdm>=4.66",
+]
+
+[project.scripts]
+download-skillcorner = "analytics_cup.skillcorner:main"
+download-bodypose = "analytics_cup.bodypose:main"
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/analytics_cup"]

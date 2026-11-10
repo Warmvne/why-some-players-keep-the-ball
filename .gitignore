@@ -1,0 +1,37 @@
+# --- Competition rule: data must NEVER be committed -------------------------
+data/
+pose_data/
+*.zip
+*.jsonl
+*.jsonl.gz
+*.gz
+*.parquet
+*.feather
+*.csv
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+*.npy
+*.npz
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# --- Environment / editors / OS ---------------------------------------------
+.env
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+.cache/
