@@ -88,6 +88,85 @@ def orientation_to_goal(facing: np.ndarray, attack_sign: int) -> float:
     return angle_to(facing, np.array([attack_sign, 0.0]))
 
 
+def signed_angle(vec: np.ndarray, target: np.ndarray) -> float:
+    """Signed angle in degrees from ``target`` to ``vec`` in the (x, y) plane, in [-180, 180)."""
+    if np.isnan(vec).any() or np.isnan(target).any():
+        return np.nan
+    a = np.degrees(np.arctan2(vec[1], vec[0]) - np.arctan2(target[1], target[0]))
+    return float((a + 180) % 360 - 180)
+
+
+def count_scans(head_to_ball_deg, min_away_deg: float = 60.0, min_frames: int = 3) -> int:
+    """Number of scans in a series of head-to-ball angles (one value per frame).
+
+    A scan is an episode where the face turns at least ``min_away_deg`` away from
+    the ball for ``min_frames`` consecutive frames or more (3 frames = 0.12 s at
+    25 fps). Missing frames end an episode.
+    """
+    away = np.abs(np.asarray(head_to_ball_deg, dtype=float)) >= min_away_deg
+    scans, run = 0, 0
+    for a in away:
+        run = run + 1 if a else 0
+        if run == min_frames:
+            scans += 1
+    return scans
+
+
+def head_turn_rate(head_angles_deg, fps: float = 25.0) -> float:
+    """Mean absolute head rotation speed (deg/s) over consecutive frames."""
+    a = np.asarray(head_angles_deg, dtype=float)
+    d = (np.diff(a) + 180) % 360 - 180
+    d = d[~np.isnan(d)]
+    return float(np.mean(np.abs(d)) * fps) if len(d) else np.nan
+
+
+def shielding_angle(carrier_xy, ball_xy, opponent_xy) -> float:
+    """Angle (deg) at the carrier between the ball and the closest opponent.
+
+    180 = ball on the opposite side of the body from the opponent (body between
+    them, the ball is shielded); 0 = ball between carrier and opponent (exposed).
+    """
+    c = np.asarray(carrier_xy, dtype=float)
+    return angle_to(np.asarray(ball_xy, dtype=float) - c, np.asarray(opponent_xy, dtype=float) - c)
+
+
+def _xyz(joints: dict, name: str, max_err_cm: float) -> np.ndarray | None:
+    j = joints.get(name)
+    if j is None or j["p90_mae_cm"] > max_err_cm:
+        return None
+    return np.asarray(j["xyz"], dtype=float)
+
+
+def knee_flexion(joints: dict | None, max_err_cm: float = 20.0) -> float:
+    """Mean knee flexion in degrees (0 = straight leg), both legs averaged.
+
+    Uses the 3D hip-knee-ankle angle; only geometry within the body is needed,
+    so the relative ``z`` is fine here.
+    """
+    if not joints:
+        return np.nan
+    vals = []
+    for s in ("l", "r"):
+        hip, knee, ankle = (_xyz(joints, f"{s}{n}", max_err_cm) for n in ("Hip", "Knee", "Ankle"))
+        if hip is None or knee is None or ankle is None:
+            continue
+        u, v = hip - knee, ankle - knee
+        cos = u @ v / (np.linalg.norm(u) * np.linalg.norm(v))
+        vals.append(180 - np.degrees(np.arccos(np.clip(cos, -1, 1))))
+    return float(np.mean(vals)) if vals else np.nan
+
+
+def trunk_lean(joints: dict | None, max_err_cm: float = 15.0) -> float:
+    """Forward/backward lean of the trunk in degrees from vertical (neck over mid-hip)."""
+    if not joints:
+        return np.nan
+    neck, hip = _xyz(joints, "neck", max_err_cm), _xyz(joints, "midHip", max_err_cm)
+    if neck is None or hip is None:
+        return np.nan
+    v = neck - hip
+    return float(np.degrees(np.arctan2(np.hypot(v[0], v[1]), v[2])))
+
+
 def orientation_bin(angle_deg: float) -> str | None:
     if np.isnan(angle_deg):
         return None

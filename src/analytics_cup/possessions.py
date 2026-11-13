@@ -78,9 +78,11 @@ def carrier_pose(poss: pd.DataFrame, match_id: int, window: int = 12) -> pd.Data
         ids = wanted.get(fr["frame"])
         if not ids:
             continue
+        ball = fr.get("ball_data") or {}
+        bx, by = ball.get("x"), ball.get("y")
         for p in fr["player_data"]:
             if p["player_id"] in ids:
-                found[(fr["frame"], p["player_id"])] = (p["x"], p["y"], p["joints"])
+                found[(fr["frame"], p["player_id"])] = (p["x"], p["y"], bx, by, p["joints"])
 
     rows = []
     for ev, f, pid in zip(poss["event_id"], poss["pose_frame"], poss["player_id"]):
@@ -88,7 +90,8 @@ def carrier_pose(poss: pd.DataFrame, match_id: int, window: int = 12) -> pd.Data
             hit = found.get((f + off, pid))
             if hit is not None:
                 rows.append((ev, off, f + off, pid, *hit))
-    return pd.DataFrame(rows, columns=["event_id", "offset", "pose_frame", "player_id", "x", "y", "joints"])
+    return pd.DataFrame(rows, columns=["event_id", "offset", "pose_frame", "player_id",
+                                       "x", "y", "ball_x", "ball_y", "joints"])
 
 
 def nearest_opponent(poss: pd.DataFrame, match_id: int) -> pd.DataFrame:
