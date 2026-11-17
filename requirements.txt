@@ -14,6 +14,8 @@ charset-normalizer==3.5.2
     # via requests
 click==8.5.1
     # via huggingface-hub
+cloudpickle==3.1.2
+    # via joblib
 colorama==0.4.6 ; sys_platform == 'win32'
     # via
     #   ipython
@@ -85,6 +87,8 @@ ipython-pygments-lexers==1.1.1 ; python_full_version >= '3.11'
     # via ipython
 jedi==0.20.1
     # via ipython
+joblib==1.6.0
+    # via scikit-learn
 jupyter-client==8.10.0
     # via ipykernel
 jupyter-core==5.9.1
@@ -102,7 +106,9 @@ matplotlib-inline==0.2.2
     #   ipykernel
     #   ipython
 narwhals==2.28.0
-    # via formulaic
+    # via
+    #   formulaic
+    #   scikit-learn
 nest-asyncio2==1.7.4
     # via ipykernel
 numpy==2.2.6 ; python_full_version < '3.11'
@@ -113,6 +119,7 @@ numpy==2.2.6 ; python_full_version < '3.11'
     #   matplotlib
     #   pandas
     #   patsy
+    #   scikit-learn
     #   scipy
     #   statsmodels
 numpy==2.4.6 ; python_full_version == '3.11.*'
@@ -123,6 +130,7 @@ numpy==2.4.6 ; python_full_version == '3.11.*'
     #   matplotlib
     #   pandas
     #   patsy
+    #   scikit-learn
     #   scipy
     #   statsmodels
 numpy==2.5.4 ; python_full_version >= '3.12'
@@ -133,6 +141,7 @@ numpy==2.5.4 ; python_full_version >= '3.12'
     #   matplotlib
     #   pandas
     #   patsy
+    #   scikit-learn
     #   scipy
     #   statsmodels
 packaging==26.3
@@ -206,17 +215,24 @@ pyzmq==27.3.0
     #   jupyter-client
 requests==2.34.2
     # via analytics-cup
+scikit-learn==1.7.2 ; python_full_version < '3.11'
+    # via analytics-cup
+scikit-learn==1.9.1 ; python_full_version >= '3.11'
+    # via analytics-cup
 scipy==1.15.3 ; python_full_version < '3.11'
     # via
     #   formulaic
+    #   scikit-learn
     #   statsmodels
 scipy==1.17.1 ; python_full_version == '3.11.*'
     # via
     #   formulaic
+    #   scikit-learn
     #   statsmodels
 scipy==1.18.1 ; python_full_version >= '3.12'
     # via
     #   formulaic
+    #   scikit-learn
     #   statsmodels
 six==1.17.0 ; python_full_version < '3.11'
     # via python-dateutil
@@ -224,6 +240,8 @@ stack-data==0.6.3
     # via ipython
 statsmodels==0.15.0
     # via analytics-cup
+threadpoolctl==3.8.0
+    # via scikit-learn
 tomli==2.5.0 ; python_full_version < '3.11'
     # via huggingface-hub
 tornado==6.5.10 ; python_full_version < '3.11'

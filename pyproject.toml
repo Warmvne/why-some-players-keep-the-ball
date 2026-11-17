@@ -12,6 +12,7 @@ dependencies = [
     "numpy>=1.26",
     "pandas>=2.2",
     "requests>=2.32",
+    "scikit-learn>=1.7.2",
     "statsmodels>=0.14",
     "tqdm>=4.66",
 ]
@@ -26,3 +27,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/analytics_cup"]
+
+[dependency-groups]
+dev = [
+    "nbstripout>=0.9.1",
+]
