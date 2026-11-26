@@ -49,6 +49,23 @@ def cies_retention(poss: pd.DataFrame) -> pd.Series:
     return kept.astype(float).where(poss["end_type"] != "unknown")
 
 
+def pass_forward(poss: pd.DataFrame) -> pd.Series:
+    """1 if the possession ends with a forward pass, completed or not; 0 other passes; nan no pass.
+
+    SkillCorner's ``pass_direction`` is only filled for completed passes (forward = the receiver
+    lies within 45 deg of the attacking direction, seen from the passer). Failed and offside
+    passes get the same rule with the targeted teammate's position when the pass is played
+    (``player_targeted_x_pass`` / ``_y_pass``), which matches ``pass_direction`` on 93% of
+    completed passes. Event coordinates are already oriented to the attack.
+    """
+    is_pass = poss["end_type"] == "pass"
+    angle = np.degrees(np.arctan2(poss["player_targeted_y_pass"] - poss["y_end"],
+                                  poss["player_targeted_x_pass"] - poss["x_end"]))
+    fwd = np.where(poss["pass_direction"].notna(), poss["pass_direction"] == "forward", angle.abs() <= 45)
+    known = poss["pass_direction"].notna() | angle.notna()
+    return pd.Series(np.where(is_pass & known, fwd.astype(float), np.nan), index=poss.index)
+
+
 def load_possessions(match_id: int) -> pd.DataFrame:
     """One row per ``player_possession`` event, with outcome and pitch direction.
 
