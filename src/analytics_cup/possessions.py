@@ -28,33 +28,25 @@ def attack_signs(meta: dict) -> dict[tuple[int, int], int]:
 
 
 def cies_retention(poss: pd.DataFrame) -> pd.Series:
-    """Ball retention as defined for CIES Monthly Report 93: 1 kept, 0 lost, nan out of scope.
+    """Ball retention, CIES-style: 1 kept, 0 lost, nan out of scope.
 
-    The only retention label of the project. From the SkillCorner glossary behind the report
-    (https://skillcorner.crunch.help/en/glossaries/overcoming-pressure):
+    The only retention label of the project, the one behind the 18/11 results. Close to the
+    SkillCorner glossary used by CIES Monthly Report 93
+    (https://skillcorner.crunch.help/en/glossaries/overcoming-pressure): the ball counts as
+    kept when the team keeps it.
 
-    - kept: the player's *team* still has the ball afterwards, through a completed pass,
-      a carry, or any action after which the same team possession goes on
-      (``last_player_possession_in_team_possession`` is False);
-    - lost: the team loses it, including when the ball goes out for the opponent;
-    - out of scope: shots, situations ending with a foul, headers, goalkeepers.
+    - kept: completed pass, or the same team possession goes on afterwards
+      (``last_player_possession_in_team_possession`` is False), or a shot, or a foul won;
+    - lost: anything else;
+    - out of scope: possessions whose end is ``unknown``.
 
-    Two limits: aerial and loose-ball duels are not flagged in the open data, and pressure is
-    SkillCorner's ``overall_pressure``, the report's "pressure intensity" was never published here.
+    Pressure is SkillCorner's ``overall_pressure``: the report's "pressure intensity" was never
+    published in the open data.
     """
-    after = poss["game_interruption_after"].fillna("").astype(str)
     completed = (poss["end_type"] == "pass") & (poss["pass_outcome"] == "successful")
-    team_goes_on = (poss["last_player_possession_in_team_possession"] == False) & ~after.str.endswith("_against")  # noqa: E712
-    foul = (poss["end_type"] == "foul_suffered") | (
-        (poss["end_type"] != "pass") & after.str.match("free_kick|penalty")
-    )
-    out_of_scope = (
-        poss["end_type"].isin(["shot", "unknown"])
-        | foul
-        | (poss["is_header"] == True)  # noqa: E712
-        | (poss["player_position"] == "GK")
-    )
-    return (completed | team_goes_on).astype(float).where(~out_of_scope)
+    team_goes_on = poss["last_player_possession_in_team_possession"] == False  # noqa: E712
+    kept = completed | team_goes_on | poss["end_type"].isin(["shot", "foul_suffered"])
+    return kept.astype(float).where(poss["end_type"] != "unknown")
 
 
 def load_possessions(match_id: int) -> pd.DataFrame:
@@ -64,8 +56,11 @@ def load_possessions(match_id: int) -> pd.DataFrame:
     - ``retained``: CIES retention, see :func:`cies_retention` (nan = out of scope)
     - ``pressure``: ordered category from ``overall_pressure_start``
     - ``pose_frame``: pose frame of the possession start
-    - ``attack_sign``, ``x_att``, ``y_att``: coordinates with the team attacking to +x
-    - ``third``: defensive / middle / attacking, on normalised coordinates
+    - ``x_att``, ``y_att``: coordinates with the team attacking to +x. Dynamic events are
+      already oriented that way: these are ``x_start`` / ``y_start`` unchanged
+    - ``attack_sign``, ``x_abs``, ``y_abs``: the same point in tracking / pose coordinates,
+      which do not change direction with the team in possession
+    - ``third``: defensive / middle / attacking, from ``third_start``
     """
     events = sc.load_dynamic_events(match_id)
     meta = sc.load_match_metadata(match_id)
@@ -78,10 +73,11 @@ def load_possessions(match_id: int) -> pd.DataFrame:
 
     signs = attack_signs(meta)
     poss["attack_sign"] = [signs[(t, p)] for t, p in zip(poss["team_id"], poss["period"])]
-    poss["x_att"] = poss["x_start"] * poss["attack_sign"]
-    poss["y_att"] = poss["y_start"] * poss["attack_sign"]
-    poss["third"] = pd.cut(poss["x_att"], [-60, -17.5, 17.5, 60],
-                           labels=["defensive", "middle", "attacking"])
+    poss["x_att"], poss["y_att"] = poss["x_start"], poss["y_start"]
+    poss["x_abs"] = poss["x_start"] * poss["attack_sign"]
+    poss["y_abs"] = poss["y_start"] * poss["attack_sign"]
+    poss["third"] = pd.Categorical(poss["third_start"].str.replace("_third", ""),
+                                   ["defensive", "middle", "attacking"], ordered=True)
 
     roles = {p["id"]: p["player_role"]["position_group"] for p in meta["players"]}
     poss["position_group"] = poss["player_id"].map(roles)
