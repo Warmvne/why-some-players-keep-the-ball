@@ -1,4 +1,8 @@
-"""Generate the M4e appendix and Table 1 from the project extraction."""
+"""Generate the M4e appendix (docs/annexe_m4e.md): every pose signal against every outcome, one BH family.
+
+Table 1 of the README is not written here: it comes from the level-of-evidence synthesis of notebook 09,
+where each factor is tested on its own population (e.g. trunk lean under high pressure).
+"""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +17,7 @@ import statsmodels.formula.api as smf
 from statsmodels.stats.multitest import multipletests
 from statsmodels.tools.sm_exceptions import PerfectSeparationError, PerfectSeparationWarning
 
+from analytics_cup.possessions import cies_retention, pass_forward
 from pose_explore import SIGNALS, deep_features, load_table
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,16 +34,16 @@ CONTEXT_NUMERIC = [
 CONTEXT = "C(overall_pressure_start) + C(pos_group) + C(third_start) + C(start_grp) + " + " + ".join(CONTEXT_NUMERIC)
 KEY = ["match_id", "event_id"]
 MECHANISMS = {
-    "lean_min_late": "Inclinaison minimale autour de t0",
-    "com_forward": "Bassin projeté devant les appuis",
-    "com_to_presser": "Bassin projeté vers le presseur",
-    "stagger_presser": "Appuis décalés dans l’axe du presseur",
-    "approach_ball": "Vitesse vers le ballon",
-    "decel": "Freinage à l’approche de la réception",
-    "speed_pre": "Vitesse avant la réception",
-    "head_body_offset": "Orientation de la tête par rapport au bassin",
-    "touch_dist": "Distance ballon–pied après le contrôle",
-    "ball_toward_presser": "Ballon placé côté presseur",
+    "lean_min_late": "Minimum lean just before t0",
+    "com_forward": "Centre of mass ahead of the feet",
+    "com_to_presser": "Centre of mass towards presser",
+    "stagger_presser": "Feet staggered along presser axis",
+    "approach_ball": "Moving to the ball (speed towards it)",
+    "decel": "Braking before reception",
+    "speed_pre": "Speed before reception",
+    "head_body_offset": "Head turned away from hips",
+    "touch_dist": "Ball far from foot after control",
+    "ball_toward_presser": "Ball on the presser side",
 }
 FRAME_COLUMNS = KEY + [
     "rel_t", "pose_frame", "cx", "cy", "bx", "by", "trunk_lean", "arm_span",
@@ -47,19 +52,11 @@ FRAME_COLUMNS = KEY + [
     "lAnkle_y", "rAnkle_x", "rAnkle_y", "lWrist_z", "rWrist_z", "midHip_z",
 ]
 OUTCOMES = {
-    "retained_cies": "Conservation · CIES",
-    "retained_strict": "Conservation · strict",
-    "forward": "Passe vers l’avant",
-    "epv": "Valeur créée",
+    "retained": "Retention",
+    "forward": "Forward pass",
+    "epv": "Value (EPV)",
 }
-V1 = {
-    "trunk_lean_t0": "Inclinaison du tronc",
-    "arm_span_t0": "Envergure des bras",
-    "orient_goal_t0": "Angle bassin–but (plus grand = moins orienté vers le but)",
-    "lean_to_presser_t0": "Inclinaison du tronc vers le presseur",
-    "shield_angle_t0": "Protection du ballon",
-}
-COLUMNS = ["signal", "libellé", "issue", "n", "joueurs", "effet", "IC 95 % bas", "IC 95 % haut", "p", "q BH", "statut"]
+COLUMNS = ["signal", "label", "outcome", "n", "players", "effect", "CI low", "CI high", "p", "q (BH)", "status"]
 
 
 def prepare(events_dir: Path, pose_dir: Path) -> pd.DataFrame:
@@ -79,11 +76,8 @@ def prepare(events_dir: Path, pose_dir: Path) -> pd.DataFrame:
         pp[column] = pp[column].fillna(pp.loc[~pp.match_id.isin(POSE_MATCHES), column].median())
 
     is_pass = pp.end_type.eq("pass")
-    successful = is_pass & pp.pass_outcome.eq("successful")
-    kept_strict = successful | pp.end_type.isin(["shot", "foul_suffered"])
-    pp["retained_strict"] = kept_strict.astype(float)
-    pp["retained_cies"] = (kept_strict | pp.last_player_possession_in_team_possession.eq(False)).astype(float)
-    pp["forward"] = pp.pass_direction.eq("forward").astype(float).where(is_pass & pp.pass_direction.notna())
+    pp["retained"] = cies_retention(pp)          # the project's single retention label
+    pp["forward"] = pass_forward(pp)              # completed or not, direction to the targeted teammate
     pp["epv"] = pp.possession_epv_delta_for
     other = pp.loc[~pp.match_id.isin(POSE_MATCHES)]
     pose = pp.loc[pp.match_id.isin(POSE_MATCHES)].copy()
@@ -113,11 +107,11 @@ def prepare(events_dir: Path, pose_dir: Path) -> pd.DataFrame:
 def population(pose: pd.DataFrame, signal: str) -> pd.DataFrame:
     if signal in SIGNALS:
         _, family, moment = SIGNALS[signal]
-        if moment in ("avant", "timing") or signal == "back_foot_reception":
+        if moment in ("before", "timing") or signal == "back_foot_reception":
             pose = pose.loc[pose.start_type.eq("pass_reception")]
-            if family == "Tête":
+            if family == "Head":
                 pose = pose.loc[pose.pose_cov_pre.ge(0.5)]
-        if moment == "pendant":
+        if moment == "during":
             pose = pose.loc[pose.duration.ge(0.4)]
     return pose.loc[np.isfinite(pose[signal])]
 
@@ -129,11 +123,11 @@ def fit(data: pd.DataFrame, signal: str, outcome: str) -> dict:
     if outcome != "epv":
         columns.append(offset)
     subset = data.dropna(subset=columns).copy()
-    result = dict(n=len(subset), joueurs=subset.player_id.nunique())
+    result = dict(n=len(subset), players=subset.player_id.nunique())
     scale = data[signal].std()
     if (not np.isfinite(scale) or scale == 0 or subset[signal].nunique() < 2
-            or result["joueurs"] < 2 or subset[target].nunique() < 2):
-        return {**result, "statut": "Données insuffisantes"}
+            or result["players"] < 2 or subset[target].nunique() < 2):
+        return {**result, "status": "Not enough data"}
 
     subset["x"] = (subset[signal] - data[signal].mean()) / scale
     formula = f"{target} ~ x + C(team_shortname)"
@@ -147,7 +141,7 @@ def fit(data: pd.DataFrame, signal: str, outcome: str) -> dict:
             warnings.simplefilter("error", PerfectSeparationWarning)
             model_fit = model.fit(cov_type="cluster", cov_kwds={"groups": subset.player_id})
     except (PerfectSeparationWarning, PerfectSeparationError, np.linalg.LinAlgError) as exc:
-        return {**result, "statut": type(exc).__name__}
+        return {**result, "status": type(exc).__name__}
 
     low, high = model_fit.conf_int().loc["x"]
     values = np.array([model_fit.params["x"], low, high])
@@ -156,9 +150,9 @@ def fit(data: pd.DataFrame, signal: str, outcome: str) -> dict:
         with np.errstate(over="ignore"):
             values = np.exp(values)
     if not getattr(model_fit, "converged", True) or not np.isfinite([*values, p_value]).all():
-        return {**result, "statut": "Estimation non fiable"}
-    return {**result, "effet": values[0], "IC 95 % bas": values[1], "IC 95 % haut": values[2],
-            "p": p_value, "statut": "OK"}
+        return {**result, "status": "Unreliable estimate"}
+    return {**result, "effect": values[0], "CI low": values[1], "CI high": values[2],
+            "p": p_value, "status": "OK"}
 
 
 def analyse(pose: pd.DataFrame) -> pd.DataFrame:
@@ -167,11 +161,11 @@ def analyse(pose: pd.DataFrame) -> pd.DataFrame:
     for signal, label in catalogue.items():
         data = population(pose, signal)
         for outcome in OUTCOMES:
-            rows.append({"signal": signal, "libellé": label, "issue": OUTCOMES[outcome], **fit(data, signal, outcome)})
+            rows.append({"signal": signal, "label": label, "outcome": OUTCOMES[outcome], **fit(data, signal, outcome)})
     results = pd.DataFrame(rows).reindex(columns=COLUMNS)
     valid = results["p"].notna()
     if valid.any():
-        results.loc[valid, "q BH"] = multipletests(results.loc[valid, "p"], method="fdr_bh")[1]
+        results.loc[valid, "q (BH)"] = multipletests(results.loc[valid, "p"], method="fdr_bh")[1]
     return results
 
 
@@ -197,72 +191,22 @@ def write_results(results: pd.DataFrame, root: Path) -> None:
     appendix = root / "docs" / "annexe_m4e.md"
     appendix.parent.mkdir(parents=True, exist_ok=True)
     appendix.write_text(
-        f"""# Annexe M4e — Associations entre Body Pose et issues de possession
+        f"""# Appendix M4e: every body pose signal against every outcome
 
-L’annexe présente {len(results)} estimations prévues pour 35 signaux et trois issues. La conservation est estimée sous deux labels, ce qui donne 35 × (2 + 1 + 1) = 140 tests prévus. La correction de Benjamini–Hochberg utilise une seule famille de **{tested} tests** avec p calculable. Les IC à 95 % sont individuels. Le tableau 1 reprend cinq signaux issus de la synthèse du notebook 09 et leurs résultats ci-dessous, sans tests supplémentaires.
+{len(results)} estimates: {len(SIGNALS) + len(MECHANISMS)} signals x {len(OUTCOMES)} outcomes. Benjamini-Hochberg correction over one family of **{tested} tests** with a computable p. 95% intervals are pointwise. Generated by `scripts/m4e_signal_table.py`.
 
-- **Conservation, proxy CIES**. Passe réussie, possession individuelle suivie d’une autre possession de la même équipe selon le marqueur SkillCorner, tir ou faute obtenue. Il s’agit du proxy du notebook 08, fondé sur la possession individuelle. Le CIES MR 93 étudie des épisodes de pression.
-- **Conservation, strict**. Passe réussie, tir ou faute obtenue, selon le notebook 01.
-- **Passe vers l’avant**. Passe dont `pass_direction` vaut `forward`, parmi les possessions terminées par une passe de direction connue.
-- **Valeur créée**. Variation d’EPV pour l’équipe en possession, `possession_epv_delta_for`, après retrait de la prédiction du modèle de contexte.
+- **Retention**: `possessions.cies_retention`. The team keeps the ball (completed pass, or the same team possession goes on), or the possession ends with a shot or a foul won; unknown ends are out of scope.
+- **Forward pass**: `possessions.pass_forward`, among possessions ending with a pass, completed or not. SkillCorner's direction for completed passes; for failed and offside passes, the same 45 deg rule applied to the targeted teammate.
+- **Value**: SkillCorner's `possession_epv_delta_for`, minus the context model prediction, in standard deviations.
 
-Les modèles de contexte sont ajustés sur les 18 matchs sans pose avec les variables initiales des notebooks 08 et 09. Les associations sont estimées dans les deux matchs Body Pose, avec effet fixe équipe et erreurs-types groupées par joueur. Pour la conservation et les passes vers l’avant, l’effet est un odds ratio pour une hausse d’un écart-type du signal. Pour la valeur, l’effet est exprimé en écarts-types du résidu d’EPV pour la même hausse. Un rapport de 1 ou un effet EPV de 0 correspond à l’absence d’association dans le modèle. L’effectif correspond à l’échantillon effectivement ajusté.
-
-Le catalogue combine les 25 signaux de 08 avec les 10 nouveaux signaux de 09. On conserve les filtres de population du notebook 08 pour ses 25 signaux. Pour les 10 autres, on utilise les valeurs exploitables des fenêtres calculées dans 09. Les estimations regroupent les niveaux de pression et contrôlent le niveau initial. Elles sont exploratoires, en particulier pour les mesures prises pendant la possession. Un angle plus élevé vers le but traduit un bassin **moins** orienté vers le but.
+Context models are fitted on the 18 matches without pose (start variables only) and used as offsets. Associations are estimated on the two body pose matches with a team fixed effect and errors clustered by player. Effects are per standard deviation of the signal: odds ratios for retention and forward passes, SD of residual EPV for value. All pressure levels are pooled here: factors that only matter under high pressure, such as trunk lean, are tested on their own population in notebook 09. A larger hip-to-goal angle means hips **less** open to the opponent goal.
 
 {table(COLUMNS, rows)}
 """,
         encoding="utf-8",
     )
-
-    selected = results.set_index(["signal", "issue"])
-    summary = []
-    for signal, label in V1.items():
-        cells = [label]
-        for issue in OUTCOMES.values():
-            row = selected.loc[signal, issue]
-            if row["statut"] != "OK":
-                cells.append("—")
-                continue
-            effect, low, high = (format_number(row[k]) for k in ["effet", "IC 95 % bas", "IC 95 % haut"])
-            cells.append(f"{effect} [{low} ; {high}], q={format_number(row['q BH'], True)}")
-        summary.append(cells)
-    start, end = "<!-- M4e:start -->", "<!-- M4e:end -->"
-    block = f"""{start}
-
-### Tableau 1 — Cinq signaux Body Pose retenus pour V1
-
-**{tested} tests** corrigés ensemble par Benjamini–Hochberg ({planned} prévus). Les deux labels concernent uniquement la conservation. Le tableau présente l’effet pour un écart-type du signal, l’IC à 95 % et q. Les effets sont des odds ratios pour la conservation et la passe vers l’avant, et des écarts-types d’EPV résiduelle pour la valeur. Les estimations regroupent les niveaux de pression, avec ajustement pour la pression initiale.
-
-{table(("Facteur", *OUTCOMES.values()), summary)}
-
-Les valeurs de p, les effectifs, les définitions et le catalogue complet figurent dans l’[annexe M4e](docs/annexe_m4e.md).
-
-Commandes de reproduction depuis la racine du dépôt.
-
-```sh
-uv sync --frozen
-uv run --frozen python scripts/download_data.py --no-tracking
-uv run --frozen python scripts/run_extraction.py
-uv run --frozen python scripts/m4e_signal_table.py
-```
-
-Les deux dernières commandes acceptent des chemins de données personnalisés. L’extraction et les données restent dans des dossiers ignorés par Git.
-
-{end}"""
-    readme = root / "README.md"
-    old = readme.read_text(encoding="utf-8")
-    if old.count(start) != old.count(end) or old.count(start) > 1:
-        raise ValueError("Délimiteurs M4e incohérents dans le README.")
-    if start in old:
-        before, rest = old.split(start, 1)
-        _, after = rest.split(end, 1)
-        new = before + block + after
-    else:
-        new = old.rstrip() + "\n\n" + block + "\n"
-    readme.write_text(new, encoding="utf-8")
-    print(f"{tested} tests corrigés / {len(results)} estimations prévues")
-    print(results["statut"].value_counts().to_string())
+    print(f"{tested} tests corrected / {len(results)} planned -> {appendix}")
+    print(results["status"].value_counts().to_string())
 
 
 def main() -> None:
