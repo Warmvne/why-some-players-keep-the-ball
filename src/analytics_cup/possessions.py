@@ -27,34 +27,74 @@ def attack_signs(meta: dict) -> dict[tuple[int, int], int]:
     return signs
 
 
+def cies_retention(poss: pd.DataFrame) -> pd.Series:
+    """Ball retention, CIES-style: 1 kept, 0 lost, nan out of scope.
+
+    The only retention label of the project, the one behind the 18/11 results. Close to the
+    SkillCorner glossary used by CIES Monthly Report 93
+    (https://skillcorner.crunch.help/en/glossaries/overcoming-pressure): the ball counts as
+    kept when the team keeps it.
+
+    - kept: completed pass, or the same team possession goes on afterwards
+      (``last_player_possession_in_team_possession`` is False), or a shot, or a foul won;
+    - lost: anything else;
+    - out of scope: possessions whose end is ``unknown``.
+
+    Pressure is SkillCorner's ``overall_pressure``: the report's "pressure intensity" was never
+    published in the open data.
+    """
+    completed = (poss["end_type"] == "pass") & (poss["pass_outcome"] == "successful")
+    team_goes_on = poss["last_player_possession_in_team_possession"] == False  # noqa: E712
+    kept = completed | team_goes_on | poss["end_type"].isin(["shot", "foul_suffered"])
+    return kept.astype(float).where(poss["end_type"] != "unknown")
+
+
+def pass_forward(poss: pd.DataFrame) -> pd.Series:
+    """1 if the possession ends with a forward pass, completed or not; 0 other passes; nan no pass.
+
+    SkillCorner's ``pass_direction`` is only filled for completed passes (forward = the receiver
+    lies within 45 deg of the attacking direction, seen from the passer). Failed and offside
+    passes get the same rule with the targeted teammate's position when the pass is played
+    (``player_targeted_x_pass`` / ``_y_pass``), which matches ``pass_direction`` on 93% of
+    completed passes. Event coordinates are already oriented to the attack.
+    """
+    is_pass = poss["end_type"] == "pass"
+    angle = np.degrees(np.arctan2(poss["player_targeted_y_pass"] - poss["y_end"],
+                                  poss["player_targeted_x_pass"] - poss["x_end"]))
+    fwd = np.where(poss["pass_direction"].notna(), poss["pass_direction"] == "forward", angle.abs() <= 45)
+    known = poss["pass_direction"].notna() | angle.notna()
+    return pd.Series(np.where(is_pass & known, fwd.astype(float), np.nan), index=poss.index)
+
+
 def load_possessions(match_id: int) -> pd.DataFrame:
     """One row per ``player_possession`` event, with outcome and pitch direction.
 
     Added columns:
-    - ``retained``: successful pass, shot or foul won (anything else = ball lost)
+    - ``retained``: CIES retention, see :func:`cies_retention` (nan = out of scope)
     - ``pressure``: ordered category from ``overall_pressure_start``
     - ``pose_frame``: pose frame of the possession start
-    - ``attack_sign``, ``x_att``, ``y_att``: coordinates with the team attacking to +x
-    - ``third``: defensive / middle / attacking, on normalised coordinates
+    - ``x_att``, ``y_att``: coordinates with the team attacking to +x. Dynamic events are
+      already oriented that way: these are ``x_start`` / ``y_start`` unchanged
+    - ``attack_sign``, ``x_abs``, ``y_abs``: the same point in tracking / pose coordinates,
+      which do not change direction with the team in possession
+    - ``third``: defensive / middle / attacking, from ``third_start``
     """
     events = sc.load_dynamic_events(match_id)
     meta = sc.load_match_metadata(match_id)
 
     poss = events[events["event_type"] == "player_possession"].copy()
     poss["match_id"] = match_id
-    poss["retained"] = (
-        ((poss["end_type"] == "pass") & (poss["pass_outcome"] == "successful"))
-        | poss["end_type"].isin(["shot", "foul_suffered"])
-    )
+    poss["retained"] = cies_retention(poss)
     poss["pressure"] = pd.Categorical(poss["overall_pressure_start"], PRESSURE_LEVELS, ordered=True)
     poss["pose_frame"] = np.floor(poss["frame_start"] * 2.5).astype(int)
 
     signs = attack_signs(meta)
     poss["attack_sign"] = [signs[(t, p)] for t, p in zip(poss["team_id"], poss["period"])]
-    poss["x_att"] = poss["x_start"] * poss["attack_sign"]
-    poss["y_att"] = poss["y_start"] * poss["attack_sign"]
-    poss["third"] = pd.cut(poss["x_att"], [-60, -17.5, 17.5, 60],
-                           labels=["defensive", "middle", "attacking"])
+    poss["x_att"], poss["y_att"] = poss["x_start"], poss["y_start"]
+    poss["x_abs"] = poss["x_start"] * poss["attack_sign"]
+    poss["y_abs"] = poss["y_start"] * poss["attack_sign"]
+    poss["third"] = pd.Categorical(poss["third_start"].str.replace("_third", ""),
+                                   ["defensive", "middle", "attacking"], ordered=True)
 
     roles = {p["id"]: p["player_role"]["position_group"] for p in meta["players"]}
     poss["position_group"] = poss["player_id"].map(roles)

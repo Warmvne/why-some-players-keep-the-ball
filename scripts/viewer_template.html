@@ -346,6 +346,7 @@ function facts(m) {
     ${m.back_foot !== null ? `<span class="chip">pied de réception <b>${m.back_foot ? "arrière" : "avant"}</b></span>` : ""}
     <span class="chip">durée <b>${fmt(m.dur)} s</b></span>
     ${m.t_contact !== null ? `<span class="chip ${m.contact_dist > 1 ? "badc" : ""}">contact estimé <b>${m.t_contact >= 0 ? "+" : ""}${fmt(m.t_contact, 2)} s</b> · ballon au plus près du pied <b>${fmt(m.contact_dist, 2)} m</b>${m.contact_dist > 1 ? " (ballon loin : à vérifier)" : ""}</span>` : ""}
+    ${m.suspect_frames ? `<span class="chip ${m.suspect_frames > 3 ? "badc" : ""}">images suspectes <b>${m.suspect_frames}</b> (saut du tronc &gt; 15°, avant lissage)</span>` : ""}
     <span class="chip">match ${m.match} · ${m.event}</span>`;
 }
 function select() {
