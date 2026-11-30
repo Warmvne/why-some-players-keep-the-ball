@@ -1,13 +1,13 @@
-"""Extraction des signaux pose pour l'exploration (à lancer là où sont les fichiers pose).
+"""Extract the pose signals used by the notebooks (run where the pose files are).
 
-    uv run python scripts/run_extraction.py      (depuis la racine du repo ; ~1 à 2 min par match)
-    options : --data-dir data/skillcorner --pose-dir data/bodypose --out data/derived
+    uv run python scripts/run_extraction.py      (from the repo root; about 1 to 2 min per match)
+    options: --data-dir data/skillcorner --pose-dir data/bodypose --out data/derived
 
---pose-dir contient 1925299.jsonl.gz et 1996435.jsonl.gz (ou .zip / .jsonl) téléchargés depuis
-Hugging Face (SkillCorner/opendata-bodypose). Sorties dans --out :
-  pose_possessions.parquet  une ligne par possession (~2 000 lignes, < 1 Mo)
-  pose_frames.parquet       séries de -3 s à +1 s autour de chaque possession (signaux + articulations)
-  (.pkl.gz à la place de .parquet si pyarrow n'est pas installé)
+--pose-dir holds 1925299.jsonl.gz and 1996435.jsonl.gz (or .zip / .jsonl) downloaded from
+Hugging Face (SkillCorner/opendata-bodypose). Outputs in --out:
+  pose_possessions.parquet  one row per possession (about 2,000 rows, < 1 MB)
+  pose_frames.parquet       series from -3 s to +1 s around each possession (signals + joints)
+  (.pkl.gz instead of .parquet if pyarrow is not installed)
 """
 import argparse, glob, os, time
 import pandas as pd
@@ -20,7 +20,7 @@ def find_pose_file(pose_dir, m):
         hits = glob.glob(os.path.join(pose_dir, "**", pat), recursive=True)
         if hits:
             return hits[0]
-    raise FileNotFoundError(f"Pas de fichier pose pour {m} dans {pose_dir}")
+    raise FileNotFoundError(f"No pose file for {m} in {pose_dir}")
 
 def main():
     ap = argparse.ArgumentParser()
@@ -38,10 +38,10 @@ def main():
         poss.append(pf); frames.append(ff)
         print(f"{m} : {len(pf)} possessions, {len(ff):,} frames, {time.time() - t:.0f} s")
     ff = pd.concat(frames)
-    ff = ff[[c for c in ff.columns if not c.endswith("_e")]]   # erreurs par articulation : déjà utilisées pour filtrer
+    ff = ff[[c for c in ff.columns if not c.endswith("_e")]]   # per-joint errors: already used for filtering
     p1 = save_table(pd.concat(poss), os.path.join(a.out, "pose_possessions"))
     p2 = save_table(ff, os.path.join(a.out, "pose_frames"))
-    print("Écrit :", p1, "et", p2)
+    print("Written:", p1, "and", p2)
 
 if __name__ == "__main__":
     main()

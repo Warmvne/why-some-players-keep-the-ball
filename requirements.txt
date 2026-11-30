@@ -109,9 +109,13 @@ jupyter-core==5.9.1
 kiwisolver==1.5.1
     # via matplotlib
 matplotlib==3.10.9 ; python_full_version < '3.11'
-    # via analytics-cup
+    # via
+    #   analytics-cup
+    #   seaborn
 matplotlib==3.11.2 ; python_full_version >= '3.11'
-    # via analytics-cup
+    # via
+    #   analytics-cup
+    #   seaborn
 matplotlib-inline==0.2.2
     # via
     #   ipykernel
@@ -135,6 +139,7 @@ numpy==2.2.6 ; python_full_version < '3.11'
     #   patsy
     #   scikit-learn
     #   scipy
+    #   seaborn
     #   statsmodels
 numpy==2.4.6 ; python_full_version == '3.11.*'
     # via
@@ -146,6 +151,7 @@ numpy==2.4.6 ; python_full_version == '3.11.*'
     #   patsy
     #   scikit-learn
     #   scipy
+    #   seaborn
     #   statsmodels
 numpy==2.5.4 ; python_full_version >= '3.12'
     # via
@@ -157,6 +163,7 @@ numpy==2.5.4 ; python_full_version >= '3.12'
     #   patsy
     #   scikit-learn
     #   scipy
+    #   seaborn
     #   statsmodels
 packaging==26.3
     # via
@@ -169,11 +176,13 @@ pandas==2.3.3 ; python_full_version < '3.11'
     # via
     #   analytics-cup
     #   formulaic
+    #   seaborn
     #   statsmodels
 pandas==3.1.1 ; python_full_version >= '3.11'
     # via
     #   analytics-cup
     #   formulaic
+    #   seaborn
     #   statsmodels
 parso==0.8.7
     # via jedi
@@ -264,6 +273,7 @@ scipy==1.18.1 ; python_full_version >= '3.12'
     #   formulaic
     #   scikit-learn
     #   statsmodels
+seaborn==0.13.2
 six==1.17.0 ; python_full_version < '3.11'
     # via python-dateutil
 stack-data==0.6.3

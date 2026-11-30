@@ -1,14 +1,14 @@
-"""Exploration Body Pose × conservation du ballon (Analytics Cup 2.0).
+"""Body pose exploration x ball retention (Analytics Cup 2.0).
 
-Deux étapes :
-1. ``extract_windows`` lit le JSONL brut de la pose (zip, gz ou texte) en streaming et garde, pour chaque
-   possession (``player_possession``), le porteur de -PRE_S à +POST_S autour de sa possession :
-   29 articulations (xyz + erreur), ballon, position du porteur et des 3 adversaires les plus proches.
-   Sortie : un parquet compact (quelques dizaines de Mo par match).
-2. ``frame_features`` puis ``possession_features`` transforment ces fenêtres en signaux football.
+Two steps:
+1. ``extract_windows`` streams the raw pose JSONL (zip, gz or text) and keeps, for every possession
+   (``player_possession``), the ball carrier from -PRE_S to +POST_S around the possession:
+   29 joints (xyz + error), ball, carrier position and the 3 closest opponents.
+   Output: a compact parquet (a few tens of MB per match).
+2. ``frame_features`` then ``possession_features`` turn these windows into football signals.
 
-Conventions : x, y au sol (m) ; z relatif au centroïde du joueur (on n'utilise z qu'en différences internes
-au squelette) ; angles en degrés dans (-180, 180]. Pose à 25 i/s, events à 10 i/s.
+Conventions: x, y on the ground (m); z relative to the player centroid (z is only used in differences within
+the skeleton); angles in degrees in (-180, 180]. Pose at 25 fps, events at 10 fps.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ N_OPP = 3
 
 # ----------------------------------------------------------------------------------------------- lecture
 def iter_pose_records(path):
-    """Itère les frames du JSONL brut (.jsonl, .jsonl.gz ou .zip contenant un .jsonl)."""
+    """Iterate over the frames of the raw JSONL (.jsonl, .jsonl.gz, or a .zip holding a .jsonl)."""
     if path.endswith(".zip"):
         zf = zipfile.ZipFile(path)
         name = next(n for n in zf.namelist() if n.endswith(".jsonl") or n.endswith(".json"))
@@ -80,8 +80,8 @@ def _to_frame(rows, cols):
 
 
 def extract_windows(pose_path, possessions, players, pre_s=PRE_S, post_s=POST_S, max_frames=None):
-    """Fenêtres pose du porteur pour chaque possession (lecture en streaming du JSONL brut).
-    Une ligne par (possession, frame pose). Renvoie aussi le sens d'attaque par équipe et période."""
+    """Pose windows of the ball carrier for every possession (streaming read of the raw JSONL).
+    One row per (possession, pose frame). Also returns the attacking direction per team and period."""
     team_of = dict(zip(players.player_id, players.team_id))
     gk_ids = set(players.loc[players.role == "GK", "player_id"])
     want = _want_index(possessions, pre_s, post_s)
@@ -123,7 +123,7 @@ def extract_windows(pose_path, possessions, players, pre_s=PRE_S, post_s=POST_S,
     return _to_frame(rows, cols), att
 
 
-# ------------------------------------------------------------------------------------------- géométrie
+# ------------------------------------------------------------------------------------------- geometry
 def _wrap(a):
     return (np.asarray(a, float) + 180.0) % 360.0 - 180.0
 
@@ -133,19 +133,19 @@ def _heading(dx, dy):
 
 
 def _perp_heading(lx, ly, rx, ry):
-    """Direction « face » d'un segment gauche→droite (épaules ou hanches) : axe tourné de +90°."""
+    """Facing direction of a left-to-right segment (shoulders or hips): the segment rotated by +90 deg."""
     return _heading(-(ry - ly), rx - lx)
 
 
 def _angle3(ax, ay, az, bx, by, bz, cx, cy, cz):
-    """Angle ABC en degrés (3D)."""
+    """Angle ABC in degrees (3D)."""
     u = np.stack([ax - bx, ay - by, az - bz]); v = np.stack([cx - bx, cy - by, cz - bz])
     num = (u * v).sum(0); den = np.linalg.norm(u, axis=0) * np.linalg.norm(v, axis=0)
     return np.degrees(np.arccos(np.clip(num / den, -1, 1)))
 
 
 def frame_features(fr, attack, possessions, players, max_err_cm=15.0):
-    """Signaux par frame. ``attack`` : sens d'attaque (+1 vers x croissants) par équipe et période."""
+    """Signals per frame. ``attack``: attacking direction (+1 towards increasing x) per team and period."""
     f = fr.copy()
     team_of = dict(zip(players.player_id, players.team_id))
     f["team_id"] = f.carrier_id.map(team_of)
@@ -165,33 +165,33 @@ def frame_features(fr, attack, possessions, players, max_err_cm=15.0):
     to_opp = _heading(g("o1_x") - g("cx"), g("o1_y") - g("cy"))
     f["orient_presser"] = np.abs(_wrap(hip_h - to_opp))                        # 180 = dos au presseur
     f["presser_dist"] = g("o1_d")
-    # Tête : direction oreilles → nez ; écart avec la direction du ballon
+    # Head: ears -> nose direction; gap with the direction of the ball
     emx, emy = (g("lEar_x") + g("rEar_x")) / 2, (g("lEar_y") + g("rEar_y")) / 2
     head_h = _heading(g("nose_x") - emx, g("nose_y") - emy)
     f["head_heading"] = head_h
     to_ball = _heading(g("bx") - g("cx"), g("by") - g("cy"))
     f["head_ball"] = np.abs(_wrap(head_h - to_ball))
     f["head_goal"] = np.abs(_wrap(head_h - goal_h))
-    f["head_down"] = (g("lEar_z") + g("rEar_z")) / 2 - g("nose_z")             # > 0 : nez sous les oreilles
-    # Tronc : inclinaison (3D) et sens par rapport au presseur
+    f["head_down"] = (g("lEar_z") + g("rEar_z")) / 2 - g("nose_z")             # > 0: nose below the ears
+    # Trunk: lean (3D) and its direction relative to the presser
     lx, ly, lz = g("neck_x") - g("midHip_x"), g("neck_y") - g("midHip_y"), g("neck_z") - g("midHip_z")
     horiz = np.hypot(lx, ly)
     f["trunk_lean"] = np.degrees(np.arctan2(horiz, lz))
     ux, uy = (g("o1_x") - g("cx")), (g("o1_y") - g("cy"))
     un = np.hypot(ux, uy)
-    f["lean_to_presser"] = (lx * ux + ly * uy) / (un + 1e-9)                   # m, > 0 : penché vers le presseur
+    f["lean_to_presser"] = (lx * ux + ly * uy) / (un + 1e-9)                   # m, > 0: leaning towards the presser
     hr = np.radians(hip_h)
-    f["lean_fwd"] = lx * np.cos(hr) + ly * np.sin(hr)                         # m, > 0 : penché vers l'avant du corps
-    f["lean_side"] = np.abs(-lx * np.sin(hr) + ly * np.cos(hr))               # m, inclinaison latérale
+    f["lean_fwd"] = lx * np.cos(hr) + ly * np.sin(hr)                         # m, > 0: leaning towards the front of the body
+    f["lean_side"] = np.abs(-lx * np.sin(hr) + ly * np.cos(hr))               # m, sideways lean
     # Jambes
     kl = _angle3(g("lHip_x"), g("lHip_y"), g("lHip_z"), g("lKnee_x"), g("lKnee_y"), g("lKnee_z"), g("lAnkle_x"), g("lAnkle_y"), g("lAnkle_z"))
     kr = _angle3(g("rHip_x"), g("rHip_y"), g("rHip_z"), g("rKnee_x"), g("rKnee_y"), g("rKnee_z"), g("rAnkle_x"), g("rAnkle_y"), g("rAnkle_z"))
-    f["knee_flex"] = 180 - np.fmax(kl, kr)                                     # flexion de la jambe d'appui (la moins pliée)
+    f["knee_flex"] = 180 - np.fmax(kl, kr)                                     # flexion of the support leg (the less bent one)
     leg = (np.hypot(np.hypot(g("lHip_x") - g("lKnee_x"), g("lHip_y") - g("lKnee_y")), g("lHip_z") - g("lKnee_z"))
            + np.hypot(np.hypot(g("lKnee_x") - g("lAnkle_x"), g("lKnee_y") - g("lAnkle_y")), g("lKnee_z") - g("lAnkle_z")))
-    f["crouch"] = (g("midHip_z") - (g("lAnkle_z") + g("rAnkle_z")) / 2) / leg  # hauteur du bassin / longueur de jambe
+    f["crouch"] = (g("midHip_z") - (g("lAnkle_z") + g("rAnkle_z")) / 2) / leg  # hip height / leg length
     f["stance_width"] = np.hypot(g("lAnkle_x") - g("rAnkle_x"), g("lAnkle_y") - g("rAnkle_y")) / leg
-    # Bras côté presseur (« bras de protection »)
+    # Arm on the presser side ("shielding arm")
     arm = []
     for s in ("l", "r"):
         ax, ay = g(f"{s}Wrist_x") - g(f"{s}Shoulder_x"), g(f"{s}Wrist_y") - g(f"{s}Shoulder_y")
@@ -210,7 +210,7 @@ def frame_features(fr, attack, possessions, players, max_err_cm=15.0):
     f["ball_foot_dist"] = np.nanmin(np.where(np.isnan(dist), np.inf, dist), axis=0)
     f.loc[np.isinf(f.ball_foot_dist), "ball_foot_dist"] = np.nan
     f["l_foot_ball"] = np.fmin(dist[0], dist[2]); f["r_foot_ball"] = np.fmin(dist[1], dist[3])
-    # Masquage qualité
+    # Quality masking
     trunk_cols = ["hip_heading", "shoulder_heading", "torso_twist", "orient_goal", "orient_presser", "trunk_lean",
                   "lean_to_presser", "lean_fwd", "lean_side", "knee_flex", "crouch", "stance_width", "arm_to_presser", "arm_span", "shield_angle"]
     f.loc[~f.trunk_ok, trunk_cols] = np.nan
@@ -219,7 +219,7 @@ def frame_features(fr, attack, possessions, players, max_err_cm=15.0):
 
 
 def _episodes(mask, min_len):
-    """Nombre d'épisodes consécutifs True d'au moins min_len frames, et fin du dernier (index)."""
+    """Number of runs of True lasting at least min_len frames, and the end index of the last one."""
     n, run, last_end = 0, 0, None
     for i, m in enumerate(mask):
         if m:
@@ -243,7 +243,7 @@ def _unwrap_deg(a):
 
 
 def possession_features(ff, possessions, scan_deg=60.0, scan_min_s=0.12):
-    """Agrège les frames en signaux par possession (avant, à et pendant la réception)."""
+    """Aggregate frames into signals per possession (before, at and during the reception)."""
     out = []
     dur = dict(zip(possessions.event_id, (possessions.frame_end - possessions.frame_start) / TRACK_FPS))
     min_len = max(1, int(round(scan_min_s * POSE_FPS)))
@@ -279,11 +279,11 @@ def possession_features(ff, possessions, scan_deg=60.0, scan_min_s=0.12):
             hh = _unwrap_deg(during.hip_heading.values)
             if np.isfinite(hh).sum() > 3:
                 r["hip_turn_during"] = np.nanmax(hh) - np.nanmin(hh)
-        # Ouverture : moment où le bassin passe face au but (< 90°) entre -1 s et +1 s
+        # Opening: when the hips turn to face the goal (< 90 deg) between -1 s and +1 s
         win = w[(w.rel_t >= -1) & (w.rel_t <= 1)]
         opened = win[win.orient_goal < 90]
         r["open_time"] = opened.rel_t.iloc[0] if len(opened) else np.nan
-        # Pied de réception : pied le plus proche du ballon à t0 ; pied arrière = le plus en aval de la passe
+        # Receiving foot: the foot closest to the ball at t0; back foot = the one further along the pass
         inc = w[(w.rel_t >= -0.6) & (w.rel_t <= -0.1)].dropna(subset=["bx", "by"])
         if len(at) and len(inc) >= 3:
             vx, vy = inc.bx.values[-1] - inc.bx.values[0], inc.by.values[-1] - inc.by.values[0]
@@ -298,14 +298,14 @@ def possession_features(ff, possessions, scan_deg=60.0, scan_min_s=0.12):
                     recv = "l" if lf < rf else "r"
                     r["back_foot_reception"] = float(recv == back)
                     r["pass_speed_in"] = vn / max(inc.rel_t.values[-1] - inc.rel_t.values[0], 1e-3)
-        # Vitesse du porteur à la réception (tracking interpolé)
+        # Carrier speed at the reception (interpolated tracking)
         sp = w[(w.rel_t >= -0.4) & (w.rel_t <= 0.4)]
         if len(sp) >= 5:
             r["carrier_speed_t0"] = np.hypot(np.diff(sp.cx.values), np.diff(sp.cy.values)).mean() * POSE_FPS
         o = w[(w.rel_t >= -0.6) & (w.rel_t <= 0)].dropna(subset=["o1_d"])
         if len(o) >= 5:
             r["presser_closing"] = -(o.o1_d.values[-1] - o.o1_d.values[0]) / (o.rel_t.values[-1] - o.rel_t.values[0] + 1e-9)
-        # Presseur dans le dos à t0 : angle entre la direction du regard (bassin) et le presseur
+        # Presser behind at t0: angle between the facing direction (hips) and the presser
         r["presser_behind"] = float(r["orient_presser_t0"] > 120) if np.isfinite(r.get("orient_presser_t0", np.nan)) else np.nan
         out.append(r)
     return pd.DataFrame(out)
@@ -342,7 +342,7 @@ SIGNALS = {
 
 
 def extract_from_compact(path, possessions, players, gk_x=None, pre_s=PRE_S, post_s=POST_S):
-    """Même sortie que ``extract_windows``, à partir d'un fichier filtré (pw_<match>_partNN.jsonl.gz)."""
+    """Same output as ``extract_windows``, from a pre-filtered file (pw_<match>_partNN.jsonl.gz)."""
     want = _want_index(possessions, pre_s, post_s)
     cols = _columns(); idx = {c: k for k, c in enumerate(cols)}
     rows = []
@@ -373,9 +373,9 @@ def extract_from_compact(path, possessions, players, gk_x=None, pre_s=PRE_S, pos
     return _to_frame(rows, cols), att
 
 
-# ------------------------------------------------------------------------------------------ entrées / sorties
+# ------------------------------------------------------------------------------------------ input / output
 def save_table(df, stem, **kw):
-    """Parquet si pyarrow est installé, sinon pickle compressé (pandas natif). Renvoie le chemin écrit."""
+    """Parquet if pyarrow is installed, else a compressed pickle (native pandas). Returns the path written."""
     try:
         import pyarrow  # noqa: F401
         path = f"{stem}.parquet"; df.to_parquet(path, index=False, **kw)
@@ -395,7 +395,7 @@ def load_table(stem, columns=None):
     return df[columns] if columns else df
 
 
-# ------------------------------------------------------------------------------- signaux de mécanisme (notebook 09)
+# ------------------------------------------------------------------------------- mechanism signals (notebook 09)
 
 def _wrap(a): return (np.asarray(a, float) + 180) % 360 - 180
 
@@ -404,7 +404,7 @@ def deep_features(ff, possessions):
     ff = ff.sort_values(["match_id", "event_id", "rel_t"]).copy()
     g = ff.groupby(["match_id", "event_id"], sort=False)
     ff["vx"] = g.cx.diff() * 25; ff["vy"] = g.cy.diff() * 25
-    # lissage léger de la vitesse (5 frames)
+    # light smoothing of the speed (5 frames)
     ff["vx"] = g.vx.transform(lambda s: s.rolling(5, center=True, min_periods=2).mean())
     ff["vy"] = g.vy.transform(lambda s: s.rolling(5, center=True, min_periods=2).mean())
     rows = []
@@ -418,7 +418,7 @@ def deep_features(ff, possessions):
         if pre.trunk_lean.notna().any() and at.trunk_lean.notna().any():
             r["lean_delta"] = np.nanmean(at.trunk_lean) - np.nanmean(pre.trunk_lean)        # < 0 : se redresse
             r["lean_min_late"] = np.nanmin(late.trunk_lean)
-        # aller au ballon : vitesse du porteur vers le ballon dans la dernière demi-seconde
+        # moving to the ball: carrier speed towards the ball over the last half second
         a = win(-0.5, 0.0).dropna(subset=["vx", "bx"])
         if len(a) >= 5:
             ux, uy = a.bx - a.cx, a.by - a.cy; n = np.hypot(ux, uy) + 1e-9
@@ -427,17 +427,17 @@ def deep_features(ff, possessions):
         s0 = win(-0.1, 0.2).dropna(subset=["vx"]); s1 = win(-0.7, -0.3).dropna(subset=["vx"])
         if len(s0) >= 3 and len(s1) >= 3:
             r["decel"] = np.nanmean(np.hypot(s1.vx, s1.vy)) - np.nanmean(np.hypot(s0.vx, s0.vy))   # > 0 : freine
-        # après le contrôle (possessions d'au moins 0,6 s) : contrôle long, ballon côté opposé au presseur
+        # after the control (possessions of at least 0.6 s): long touch, ball away from the presser
         if d >= 0.6:
             post = win(0.2, 0.6).dropna(subset=["bx", "midHip_x", "o1_x"])
             if len(post) >= 4:
                 r["touch_dist"] = np.nanmedian(post.ball_foot_dist)
                 px, py = post.o1_x - post.midHip_x, post.o1_y - post.midHip_y; pn = np.hypot(px, py) + 1e-9
                 r["ball_toward_presser"] = np.nanmedian(((post.bx - post.midHip_x) * px + (post.by - post.midHip_y) * py) / pn)
-        # regard décalé : tête vs bassin à la réception
+        # head turned away: head vs hips at the reception
         if at.head_heading.notna().any() and at.hip_heading.notna().any():
             r["head_body_offset"] = np.nanmean(np.abs(_wrap(at.head_heading - at.hip_heading)))
-        # centre de gravité devant les appuis, vers le presseur (« s'arc-bouter »)
+        # centre of mass ahead of the feet, towards the presser ("bracing")
         b = at.dropna(subset=["midHip_x", "lAnkle_x", "rAnkle_x", "o1_x"])
         if len(b):
             mx, my = (b.lAnkle_x + b.rAnkle_x) / 2, (b.lAnkle_y + b.rAnkle_y) / 2
@@ -445,7 +445,7 @@ def deep_features(ff, possessions):
             r["com_to_presser"] = np.nanmean(((b.midHip_x - mx) * px + (b.midHip_y - my) * py) / pn)
             hx = np.radians(b.hip_heading)
             r["com_forward"] = np.nanmean((b.midHip_x - mx) * np.cos(hx) + (b.midHip_y - my) * np.sin(hx))
-            # appuis décalés vers le presseur (un pied devant l'autre dans l'axe du presseur)
+            # feet staggered towards the presser (one foot ahead of the other along the presser axis)
             r["stagger_presser"] = np.nanmean(np.abs(((b.lAnkle_x - b.rAnkle_x) * px + (b.lAnkle_y - b.rAnkle_y) * py) / pn))
         rows.append(r)
     return pd.DataFrame(rows)

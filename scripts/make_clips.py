@@ -30,7 +30,7 @@ ROLE_COL = {0: "#2a78d6", 1: "#b4b2ac", 2: "#eb6834"}
 INK, INK2 = "#0b0b0b", "#52514e"
 SIGNALS = {"lean": ("Trunk lean (deg)", "lean"), "span": ("Arm span (/ leg length)", "span"),
            "orient": ("Hips to opponent goal (deg)", "orient")}
-DEFAULT = {"left": "1925299-8_491", "right": "1996435-8_54",
+DEFAULT = {"left": "1925299-8_391", "right": "1925299-8_188",
            "left_title": "Upright trunk: ball lost", "right_title": "Engaged trunk: ball kept"}
 
 
@@ -112,7 +112,7 @@ def main():
     gs = fig.add_gridspec(2, 2, height_ratios=[3.2, 1], hspace=0.08, wspace=0.02, left=0.06, right=0.98, top=0.9, bottom=0.12)
     axes3d = [fig.add_subplot(gs[0, k], projection="3d") for k in range(2)]
     axsig = [fig.add_subplot(gs[1, k]) for k in range(2)]
-    fig.suptitle("Two recorded receptions under high pressure, aligned on the estimated contact", fontsize=11, color=INK, x=0.04, ha="left")
+    fig.suptitle("Two recorded possessions, aligned on the estimated contact", fontsize=11, color=INK, x=0.04, ha="left")
     lo = np.nanmin([np.nanmin(p["sig_v"]) for p in panels]); hi = np.nanmax([np.nanmax(p["sig_v"]) for p in panels])
     markers, clocks = [], []
     for p, ax in zip(panels, axsig):
@@ -163,7 +163,9 @@ def main():
             ax.set_axis_off()
             ax.set_title(p["title"], fontsize=11, color=INK, pad=-4)
             m = p["meta"]
-            ax.text2D(0.02, 0.02, f"expected retention {m['expected'] * 100:.0f}%  |  {SIGNALS[a.signal][0].split(' (')[0].lower()} at contact {p['at_contact']:.0f}",
+            val = f"{p['at_contact']:.2f}" if a.signal == "span" else f"{p['at_contact']:.0f}"
+            ax.text2D(0.02, 0.02, f"{m['pressure'].replace('_', ' ')}  |  expected retention {m['expected'] * 100:.0f}%  |  "
+                      f"{SIGNALS[a.signal][0].split(' (')[0].lower()} at contact {val}",
                       transform=ax.transAxes, fontsize=7.5, color=INK2)
             k = np.nanargmin(np.abs(p["sig_t"] - t))
             mk.set_data([p["sig_t"][k]], [p["sig_v"][k]])

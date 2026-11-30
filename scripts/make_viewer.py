@@ -1,12 +1,12 @@
-"""Génère le viewer 3D (data/derived/viewer/) à partir des fichiers pose bruts et d'une liste de cas.
+"""Build the 3D viewer (data/derived/viewer/) from the raw pose files and a list of cases.
 
-    uv run python scripts/make_viewer.py            (depuis la racine du repo)
-    options : --cases data/derived/viewer_cases.csv  (exporté par le notebook 09)
-              --data-dir data/skillcorner --pose-dir data/bodypose --gk data/derived/gk.json
+    uv run python scripts/make_viewer.py            (from the repo root)
+    options: --cases data/derived/viewer_cases.csv  (exported by notebook 09)
+             --data-dir data/skillcorner --pose-dir data/bodypose
 
-Ouvre ensuite data/derived/viewer/index.html via un petit serveur local :
-    uv run python -m http.server 8000 -d data/derived/viewer     puis http://localhost:8000
-(le dossier data/ n'est jamais commité : le viewer contient des données SkillCorner)
+Then open data/derived/viewer/index.html through a small local server:
+    uv run python -m http.server 8000 -d data/derived/viewer     then http://localhost:8000
+(data/ is never committed: the viewer holds SkillCorner data)
 """
 import argparse, base64, glob, json, math, os, shutil
 import numpy as np, pandas as pd

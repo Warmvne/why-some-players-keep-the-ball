@@ -62,13 +62,13 @@ COLUMNS = ["signal", "label", "outcome", "n", "players", "effect", "CI low", "CI
 def prepare(events_dir: Path, pose_dir: Path) -> pd.DataFrame:
     files = sorted(events_dir.glob("matches/*/*_dynamic_events.csv"))
     if not files:
-        raise FileNotFoundError(f"Aucun fichier Dynamic Events dans {events_dir}")
+        raise FileNotFoundError(f"No dynamic events file in {events_dir}")
     events = pd.concat((pd.read_csv(path, low_memory=False) for path in files), ignore_index=True)
     pp = events.loc[events.event_type.eq("player_possession") & events.end_type.notna()
                     & events.end_type.ne("unknown") & events.overall_pressure_start.notna()].copy()
     ids = set(pp.match_id.unique())
     if not POSE_MATCHES <= ids or len(ids - POSE_MATCHES) != 18:
-        raise ValueError("Les deux matchs avec pose et les 18 matchs de référence sont requis.")
+        raise ValueError("The two pose matches and the 18 reference matches are required.")
     pp["pos_group"] = pp.player_position.map(POSITIONS).fillna("W")
     recovery = pp.start_type.eq("recovery") | pp.start_type.str.contains("interception", na=False)
     pp["start_grp"] = np.select([pp.start_type.eq("pass_reception"), recovery], ["reception", "recovery"], "other")
@@ -91,13 +91,13 @@ def prepare(events_dir: Path, pose_dir: Path) -> pd.DataFrame:
         else:
             baseline = smf.logit(formula, training, missing="raise").fit(disp=0)
             if not baseline.mle_retvals["converged"]:
-                raise RuntimeError(f"Le modèle de contexte n’a pas convergé pour {outcome}")
+                raise RuntimeError(f"The context model did not converge for {outcome}")
             pose[f"offset_{outcome}"] = logit(baseline.predict(pose).clip(1e-4, 1 - 1e-4))
 
     pose["duration"] = (pose.frame_end - pose.frame_start) / 10
     summary = load_table(pose_dir / "pose_possessions")
     if set(summary.match_id.unique()) != POSE_MATCHES:
-        raise ValueError("L’extraction doit contenir les deux matchs Body Pose.")
+        raise ValueError("The extraction must hold both body pose matches.")
     pose = pose.merge(summary, on=KEY, how="left", validate="one_to_one")
     frames = load_table(pose_dir / "pose_frames", columns=FRAME_COLUMNS)
     deep = deep_features(frames, pose[KEY + ["frame_start", "frame_end"]])
