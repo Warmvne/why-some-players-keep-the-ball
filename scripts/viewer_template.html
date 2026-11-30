@@ -149,13 +149,13 @@ function decode(c) {
   const bin = atob(c.joints); const buf = new ArrayBuffer(bin.length); const u8 = new Uint8Array(buf);
   for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
   const a = new Int16Array(buf); const n = J.length * 3; let off = 0;
-  c.F = c.frames.map(([t, bx, by, bz, pls]) => {
+  c.F = c.frames.map(([t, bx, by, bz, pls, , det]) => {
     const players = pls.map(([pid, role, has, x, y]) => {
       let joints = null;
       if (has) { joints = new Float32Array(n); for (let k = 0; k < n; k++) { const v = a[off + k]; joints[k] = v === -32768 ? NaN : v / 100; } off += n; }
       return { pid, role, x: x / 100, y: y / 100, joints };
     });
-    return { t, ball: bx === null ? null : [bx / 100, by / 100, bz === null ? 0.11 : bz / 100], players };
+    return { t, ball: bx === null ? null : [bx / 100, by / 100, bz === null ? 0.11 : bz / 100], det: det !== 0, players };
   });
   c.tmin = c.F[0].t; c.tmax = c.F[c.F.length - 1].t;
   // cap du bassin du porteur à la réception (pour la caméra « derrière »)
@@ -182,7 +182,7 @@ function frameAt(c, t) {
     return { pid: p.pid, role: p.role, x: p.x + (q.x - p.x) * w, y: p.y + (q.y - p.y) * w, joints };
   });
   const ball = A.ball && B.ball ? A.ball.map((v, i) => v + (B.ball[i] - v) * w) : A.ball;
-  return { t, ball, players };
+  return { t, ball, det: w < 0.5 ? A.det : B.det, players };
 }
 function metricAt(c, key, t) {
   const T = c.metrics.t, V = c.metrics[key]; if (!T.length) return null;
@@ -268,7 +268,12 @@ function draw(canvas, c) {
   segs.sort((s1, s2) => s2.z - s1.z);
   compass(g, P, cx, cy, W);
   for (const s of segs) {
-    if (s.ball) { g.fillStyle = "#ffffff"; g.strokeStyle = css("--ink"); g.lineWidth = 1.5; g.beginPath(); g.arc(s.A[0], s.A[1], s.r, 0, 2 * Math.PI); g.fill(); g.stroke(); continue; }
+    if (s.ball) {
+      // ball not detected by SkillCorner on this frame: estimated position, drawn hollow and dashed
+      g.fillStyle = fr.det ? "#ffffff" : "rgba(255,255,255,0)"; g.strokeStyle = fr.det ? css("--ink") : css("--ink2");
+      g.lineWidth = 1.5; g.setLineDash(fr.det ? [] : [3, 3]); g.beginPath(); g.arc(s.A[0], s.A[1], s.r, 0, 2 * Math.PI); g.fill(); g.stroke(); g.setLineDash([]);
+      if (!fr.det) { g.fillStyle = css("--ink2"); g.font = "11px system-ui"; g.fillText("ballon estimé", s.A[0] + s.r + 4, s.A[1] + 4); }
+      continue; }
     if (s.head) { g.fillStyle = s.col; g.beginPath(); g.arc(s.A[0], s.A[1], Math.max(3, s.r), 0, 2 * Math.PI); g.fill(); continue; }
     g.strokeStyle = s.col; g.lineWidth = s.w * Math.min(1.6, Math.max(0.6, 8 / s.z)); g.lineCap = "round";
     g.setLineDash(s.dash ? [5, 4] : []); line(g, s.A, s.B); g.setLineDash([]);
@@ -346,6 +351,7 @@ function facts(m) {
     ${m.back_foot !== null ? `<span class="chip">pied de réception <b>${m.back_foot ? "arrière" : "avant"}</b></span>` : ""}
     <span class="chip">durée <b>${fmt(m.dur)} s</b></span>
     ${m.t_contact !== null ? `<span class="chip ${m.contact_dist > 1 ? "badc" : ""}">contact estimé <b>${m.t_contact >= 0 ? "+" : ""}${fmt(m.t_contact, 2)} s</b> · ballon au plus près du pied <b>${fmt(m.contact_dist, 2)} m</b>${m.contact_dist > 1 ? " (ballon loin : à vérifier)" : ""}</span>` : ""}
+    ${m.ball_detected !== undefined && m.ball_detected < 1 ? `<span class="chip ${m.ball_detected < 0.5 ? "badc" : ""}">ballon détecté autour du contact <b>${Math.round(m.ball_detected * 100)} %</b>${m.ball_detected < 0.5 ? " (position surtout estimée)" : ""}</span>` : ""}
     ${m.suspect_frames ? `<span class="chip ${m.suspect_frames > 3 ? "badc" : ""}">images suspectes <b>${m.suspect_frames}</b> (saut du tronc &gt; 15°, avant lissage)</span>` : ""}
     <span class="chip">match ${m.match} · ${m.event}</span>`;
 }

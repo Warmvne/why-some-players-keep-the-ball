@@ -19,7 +19,8 @@ FEET = [J.index(n) for n in ["lAnkle", "rAnkle", "lHeel", "rHeel", "lBigToe", "r
 STEP, RADIUS = 1, 9.0          # every pose frame (25 fps)
 MED, SG = 5, 7                 # rolling median, then Savitzky-Golay (order 2), in frames
 JUMP_DEG = 15.0                # trunk jump between two frames flagged as suspect
-CONTACT = (-0.2, 1.0)          # window (s) searched for the estimated contact
+CONTACT = (-0.2, 1.0)
+BALL_SG = 9                    # ball smoothing window (frames, order 2)          # window (s) searched for the estimated contact
 NECK, MIDHIP = J.index("neck"), J.index("midHip")
 
 
@@ -83,7 +84,7 @@ def main():
                        {k: v["xyz"] for k, v in (p.get("joints") or {}).items()}]
                       for p in pdata if p.get("x") is not None and math.hypot(p["x"] - c["x"], p["y"] - c["y"]) <= RADIUS]
                 b = rec.get("ball_data") or {}
-                raw.setdefault(eid, []).append([f, [b.get("x"), b.get("y"), b.get("z")], pl])
+                raw.setdefault(eid, []).append([f, [b.get("x"), b.get("y"), b.get("z"), b.get("is_detected")], pl])
             if f > last and len(gkx) >= 4:
                 break
         for r in cm.itertuples():
@@ -97,7 +98,7 @@ def main():
             ox, oy = cpl[2], cpl[3]
             tr = lambda x, y: (sign * (x - ox), sign * (y - oy))
             # 1. raw frames, joints per player as (n_joints, 3) arrays
-            rows = []
+            rows, bdet = [], []
             for fnum, ball, pls in seq:
                 t = round((fnum - f0) / 25, 3)
                 bx, by = tr(ball[0], ball[1]) if ball[0] is not None else (None, None)
@@ -111,7 +112,23 @@ def main():
                             if n in jj:
                                 jx, jy = tr(jj[n][0], jj[n][1]); arr[k] = [jx, jy, jj[n][2]]
                     fp.append([int(p_id), role, px, py, arr])
-                rows.append([t, bx, by, ball[2], fp])
+                rows.append([t, bx, by, ball[2], fp]); bdet.append(1 if ball[3] else 0)
+            # ball: SkillCorner gives it at 10 fps, linearly interpolated to 25 fps (kinks every 2-3 frames),
+            # and keeps an estimated position when it is not detected (is_detected = False). Smooth the kinks;
+            # the detection flag is kept and shown by the viewer.
+            bxyz = np.array([[np.nan if v is None else v for v in r_[1:4]] for r_ in rows], float)
+            ok = ~np.isnan(bxyz[:, 0])
+            if ok.sum() >= BALL_SG:
+                for k in range(3):
+                    v = bxyz[:, k]
+                    if np.isnan(v[ok]).any():
+                        continue
+                    filled = np.interp(np.arange(len(v)), np.flatnonzero(ok), v[ok])
+                    bxyz[:, k] = np.where(ok, savgol_filter(filled, BALL_SG, 2), np.nan)
+                for r_, (x_, y_, z_) in zip(rows, bxyz):
+                    if r_[1] is not None:
+                        r_[1], r_[2] = float(x_), float(y_)
+                        r_[3] = None if np.isnan(z_) else max(float(z_), 0.11)
             # 2. smoothing, player by player, over the whole sequence
             for p_id in {p[0] for r_ in rows for p in r_[4] if p[4] is not None}:
                 idx = [(i, j) for i, r_ in enumerate(rows) for j, p in enumerate(r_[4]) if p[0] == p_id and p[4] is not None]
@@ -127,14 +144,14 @@ def main():
             best = (np.inf, None)
             for r_ in rows:
                 me = next((p for p in r_[4] if p[0] == pid and p[4] is not None), None)
-                if me is None or r_[1] is None or not CONTACT[0] <= r_[0] <= CONTACT[1]:
+                if me is None or r_[1] is None or not bdet[rows.index(r_)] or not CONTACT[0] <= r_[0] <= CONTACT[1]:
                     continue
                 d = np.nanmin(np.hypot(me[4][FEET, 0] - r_[1], me[4][FEET, 1] - r_[2]))
                 if d < best[0]:
                     best = (d, r_[0])
             # 4. encoding
             frames, flat = [], []
-            for r_ in rows:
+            for r_, det in zip(rows, bdet):
                 t, bx, by, bz, fp = r_[:5]
                 enc = []
                 for p_id, role, px, py, arr in fp:
@@ -145,7 +162,7 @@ def main():
                             arr[:, 2] -= max(min(fz.min(), 0.4), -0.3)
                         flat.append(np.where(np.isnan(arr), -32768, np.round(arr * 100)).astype("<i2").ravel())
                 frames.append([t, None if bx is None else round(bx * 100), None if by is None else round(by * 100),
-                               None if bz is None else round(bz * 100), enc, r_[5] if len(r_) > 5 else 0])
+                               None if bz is None else round(bz * 100), enc, r_[5] if len(r_) > 5 else 0, det])
             mt = fr[(fr.match_id == m) & (fr.event_id == r.event_id)].sort_values("pose_frame")
             mt = mt.assign(t=((mt.pose_frame - f0) / 25).round(3))
             met = {k: [None if pd.isna(v) else round(float(v), 2) for v in mt[col]] for k, col in
@@ -160,7 +177,8 @@ def main():
                         start_type=e.start_type,
                         t_contact=None if best[1] is None else best[1],
                         contact_dist=None if best[1] is None else round(float(best[0]), 2),
-                        suspect_frames=sum(f[5] for f in frames))
+                        suspect_frames=sum(f[5] for f in frames),
+                        ball_detected=round(float(np.mean([f[6] for f in frames if abs(f[0] - (best[1] or 0)) <= 0.5] or [0])), 2))
             out.append({"meta": meta, "frames": frames, "metrics": met,
                         "joints": base64.b64encode(np.concatenate(flat).tobytes()).decode() if flat else ""})
     os.makedirs(os.path.join(a.out, "data"), exist_ok=True)
