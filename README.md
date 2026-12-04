@@ -16,3 +16,15 @@ uv run --frozen python scripts/m4e_signal_table.py
 ```
 
 Data and extraction stay in folders ignored by Git.
+
+## Interactive viewer
+
+A browser viewer to look at any player possession of the two body pose matches (1,832 in all). Every skeleton is a real possession, nothing is simulated. Filter by match, team, pressure, outcome, how the possession starts and ends, and sort by a body measure (trunk lean, hips to goal, arm span, scans). Each possession plays in 3D on the pitch, with the measures on the ball carrier frame by frame and a note on data quality (ball detection, distance of the ball to the feet).
+
+After the download and the extraction above:
+
+```sh
+uv run --frozen python scripts/build_viewer.py --serve
+```
+
+It exports one clip per possession to `data/derived/viewer/` (a few minutes per match to read the pose files) and opens the viewer on http://localhost:8000. It holds SkillCorner data, so it is built locally and never committed. To rebuild without exporting the clips again: `--skip-clips`; to open it without rebuilding: `--skip-build --serve`.

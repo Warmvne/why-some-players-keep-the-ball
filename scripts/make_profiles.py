@@ -1,4 +1,4 @@
-"""Average body profiles for the viewer: the mean skeleton of two groups of possessions, animated over time.
+"""Average body profiles (used by Figure 1): the mean skeleton of two groups of possessions, over time.
 
     uv run python scripts/make_profiles.py          (after run_extraction.py; writes data/derived/viewer/data/profiles.json)
 
@@ -15,6 +15,8 @@ import os
 
 import numpy as np
 import pandas as pd
+
+from scipy.special import expit
 
 from analytics_cup import analysis as an
 
@@ -69,10 +71,10 @@ def average(bf: pd.DataFrame, keys: pd.DataFrame, fold: bool = True) -> dict:
     return {"frames": frames, "lean": [None if not np.isfinite(v) else round(float(v), 1) for v in lean.values]}
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--pose-out", default="data/derived"); ap.add_argument("--out", default="data/derived/viewer/data/profiles.json")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
     pose = an.load_pose_sample()
     cols = ["match_id", "event_id", "rel_t", "hip_heading", "trunk_lean", "trunk_ok", "attack_sign"] + [f"{j}_{x}" for j in J for x in "xyz"]
     ff = pd.read_parquet(os.path.join(a.pose_out, "pose_frames.parquet"), columns=cols)
@@ -83,27 +85,30 @@ def main():
 
     hp = pose[pose.hp & pose.trunk_lean_t0.notna()]
     lo, hi = hp.trunk_lean_t0.quantile([1 / 3, 2 / 3])
-    passes = pose[(pose.end_type == "pass") & pose.forward.notna() & pose.orient_goal_t0.notna()]
-    modes = [   # key, title, frame, groups
-        ("trunk", "Trunk under high pressure: upright vs engaged", "body",
+    passes = pose[pose.forward.notna() & pose.orient_goal_t0.notna()]
+    arms = pose[pose.arm_span_t0.notna()]
+    alo, ahi = arms.arm_span_t0.quantile([1 / 3, 2 / 3])
+    modes = [   # key (factor), title, frame, view, groups: label, possessions, outcome, word
+        ("trunk", "Trunk under high pressure: upright vs engaged", "body", "side",
          [("Upright trunk (lowest third)", hp[hp.trunk_lean_t0 <= lo], "retained", "kept"),
           ("Engaged trunk (highest third)", hp[hp.trunk_lean_t0 >= hi], "retained", "kept")]),
-        ("outcome", "Under high pressure: ball lost vs ball kept", "body",
-         [("Ball lost", hp[hp.retained == 0], "retained", "kept"),
-          ("Ball kept", hp[hp.retained == 1], "retained", "kept")]),
-        ("hips", "Passes: hips closed vs open to the opponent goal", "attack",
-         [("Hips closed (> 135 deg)", passes[passes.orient_goal_t0 > 135], "forward", "forward passes"),
-          ("Hips open (< 45 deg)", passes[passes.orient_goal_t0 < 45], "forward", "forward passes")]),
+        ("hips", "Hips closed vs open to the opponent goal", "attack", "top",
+         [("Hips closed (over 135 deg)", passes[passes.orient_goal_t0 > 135], "forward", "forward passes"),
+          ("Hips open (under 45 deg)", passes[passes.orient_goal_t0 < 45], "forward", "forward passes")]),
+        ("arms", "Arms close vs wide", "body", "front",
+         [("Arms close (lowest third)", arms[arms.arm_span_t0 <= alo], "retained", "kept"),
+          ("Arms wide (highest third)", arms[arms.arm_span_t0 >= ahi], "retained", "kept")]),
     ]
     out = {"joints": J, "t": GRID.tolist(), "modes": []}
-    for key, title, frame, groups in modes:
+    for key, title, frame, view, groups in modes:
         gs = []
         for label, d, outcome, word in groups:
             avg = average(bf if frame == "body" else af, d[["match_id", "event_id"]], fold=frame == "body")
             gs.append({"label": label, "n": int(len(d)), "rate": round(float(d[outcome].mean()), 3), "rate_word": word,
-                       "expected": round(float(d.exp.mean()), 3), "lean_t0": round(float(d.trunk_lean_t0.mean()), 1),
-                       "hip_t0": round(float(d.orient_goal_t0.mean()), 0), **avg})
-        out["modes"].append({"key": key, "title": title, "frame": frame, "groups": gs})
+                       "expected": round(float((d.exp if outcome == "retained" else expit(d.off_fwd)).mean()), 3), "lean_t0": round(float(d.trunk_lean_t0.mean()), 1),
+                       "hip_t0": round(float(d.orient_goal_t0.mean()), 0),
+                       "span_t0": round(float(d.arm_span_t0.mean()), 2), **avg})
+        out["modes"].append({"key": key, "title": title, "frame": frame, "view": view, "groups": gs})
         print(title, [(g["label"], g["n"], g["rate"], g["expected"], g["lean_t0"]) for g in gs])
     json.dump(out, open(a.out, "w", encoding="utf-8"), separators=(",", ":"))
     print("->", a.out)

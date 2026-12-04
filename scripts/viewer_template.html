@@ -6,628 +6,609 @@
 <title>Body pose viewer</title>
 <style>
   :root {
-    --bg: #f7f6f3; --panel: #ffffff; --ink: #0b0b0b; --ink2: #52514e; --muted: #8a8984; --line: #e4e2dc;
-    --blue: #2a78d6; --blue-dark: #174f96; --blue-light: #9cc3ef; --orange: #eb6834; --ground: #eceae4; --grid: #dcd9d1;
-    --ok: #1f7a4d; --bad: #b9461d; --chip: #f1efea; --trunk: #2e9e6a; --hips: #2a78d6; --arms: #c98a1a; --head: #7a5195; --press: #eb6834;
+    --bg: #f4f4f1; --panel: #ffffff; --ink: #161616; --ink2: #55554f; --muted: #8b8a84; --line: #dddcd6; --hover: #f0efea; --sel: #e6eef8;
+    --accent: #1d4f91; --good: #1c7a46; --bad: #b5401a;
+    --carrier: #123f86; --mate: #7fb2e5; --opp: #e0612e;
+    --trunk: #1c7a46; --hips: #1d63b8; --arms: #a5680a; --head: #6c3391; --press: #c4391b;
+    --g1: #5f9450; --g2: #568a48; --sky1: #d9e2ea; --sky2: #eef1f3; --lines: rgba(255,255,255,0.85);
+    --bar: #e3e3de; --bar-line: #c8c8c1;
   }
   @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --bg: #161615; --panel: #1f1f1d; --ink: #f1efea; --ink2: #bdbab2; --muted: #8a8984; --line: #34332f;
-      --blue: #4b91e8; --blue-dark: #8fbcf3; --blue-light: #2f5f99; --orange: #f07d4f; --ground: #24231f; --grid: #34332f;
-      --ok: #4fbf87; --bad: #f08a62; --chip: #2a2926; --trunk: #4fbf87; --hips: #6aa7f0; --arms: #e0a940; --head: #b48ad6; --press: #f07d4f; }
+    :root { --bg: #151514; --panel: #1d1d1b; --ink: #ecebe6; --ink2: #b4b2aa; --muted: #85837c; --line: #33322e; --hover: #262624; --sel: #1f2c3d;
+      --accent: #7fb0ee; --good: #55bd84; --bad: #ee8a62; --carrier: #4d92f2; --mate: #a7cdf3; --opp: #f07a46;
+      --trunk: #55bd84; --hips: #6aa7f0; --arms: #e0a940; --head: #b68ad8; --press: #f06f4f;
+      --g1: #2f5a2a; --g2: #2a5226; --sky1: #0f151c; --sky2: #1a222b; --lines: rgba(255,255,255,0.7); --bar: #2e2e2b; --bar-line: #45443f; }
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
-    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  .app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
-  aside { border-right: 1px solid var(--line); overflow-y: auto; background: var(--panel); }
-  aside header { padding: 16px 16px 8px; }
-  aside h1 { font-size: 15px; margin: 0 0 4px; }
-  aside p { margin: 0; color: var(--ink2); font-size: 12px; }
-  .group { padding: 8px 8px 4px; }
-  .group h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 10px 8px 6px; font-weight: 600; }
-  .case { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; width: 100%; text-align: left;
-    padding: 8px; border: 1px solid transparent; border-radius: 8px; background: none; color: inherit; cursor: pointer; font: inherit; }
-  .case:hover { background: var(--chip); }
-  .case.a { border-color: var(--blue); background: var(--chip); }
-  .case.b { border-color: var(--orange); }
-  .prof { display: block; width: 100%; text-align: left; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: none; color: inherit;
-    cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-  .prof:hover { background: var(--chip); } .prof.on { border-color: var(--blue); background: var(--chip); }
-  .prof span { display: block; font-weight: 400; font-size: 12px; color: var(--ink2); }
-  .dot { width: 10px; height: 10px; border-radius: 50%; }
-  .case .t1 { font-size: 13px; font-weight: 600; }
-  .case .t2 { font-size: 12px; color: var(--ink2); }
-  .case .mark { font-size: 12px; color: var(--muted); }
-  .bbtn { display: none; font-size: 11px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--orange); color: var(--orange); background: none; cursor: pointer; }
-  .compare .bbtn { display: inline-block; }
-  main { display: grid; grid-template-rows: auto 1fr auto auto; min-width: 0; min-height: 0; }
-  .info { padding: 12px 18px; border-bottom: 1px solid var(--line); display: grid; gap: 4px; background: var(--panel); }
-  .info .title { font-size: 16px; font-weight: 650; }
-  .info .why { color: var(--ink2); font-size: 13px; }
-  .info .facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
-  .chip { background: var(--chip); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--ink2); }
-  .chip b { color: var(--ink); font-weight: 600; }
-  .chip.okc b { color: var(--ok); } .chip.badc b { color: var(--bad); }
-  .views { display: grid; grid-template-columns: 1fr; min-height: 0; position: relative; }
-  .compare .views { grid-template-columns: 1fr 1fr; }
-  .view { position: relative; min-height: 0; border-right: 1px solid var(--line); }
-  .view:last-child { border-right: none; }
-  .view canvas { width: 100%; height: 100%; display: block; cursor: grab; }
-  .view canvas:active { cursor: grabbing; }
-  .vlabel { position: absolute; top: 10px; left: 12px; font-size: 12px; background: var(--panel); border: 1px solid var(--line);
-    padding: 3px 9px; border-radius: 999px; color: var(--ink2); pointer-events: none; max-width: 60%; }
-  .vlabel b { color: var(--ink); }
-  .hud { position: absolute; top: 44px; left: 12px; display: grid; gap: 3px; pointer-events: none; font-size: 12px; }
-  .hud div { background: color-mix(in srgb, var(--panel) 88%, transparent); border-left: 3px solid var(--c); padding: 2px 8px; border-radius: 4px; color: var(--ink2); }
-  .hud b { color: var(--ink); font-variant-numeric: tabular-nums; }
-  .outcome { position: absolute; top: 10px; right: 100px; font-size: 13px; font-weight: 650; padding: 4px 12px; border-radius: 999px; pointer-events: none; display: none; }
-  .legend { position: absolute; bottom: 10px; left: 12px; font-size: 11px; color: var(--ink2); display: flex; gap: 10px; pointer-events: none;
-    background: color-mix(in srgb, var(--panel) 85%, transparent); padding: 3px 8px; border-radius: 6px; flex-wrap: wrap; }
-  .legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
-  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 18px; border-top: 1px solid var(--line); background: var(--panel); }
-  button.ctl, select.ctl { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
-  button.ctl.on { border-color: var(--blue); color: var(--blue); }
-  .timeline { flex: 1 1 260px; display: grid; gap: 2px; min-width: 220px; }
-  .timeline input { width: 100%; accent-color: var(--blue); }
-  .ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-  .time { font-variant-numeric: tabular-nums; font-size: 13px; min-width: 112px; }
-  .layers { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--ink2); }
-  .layers label { display: inline-flex; gap: 4px; align-items: center; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; }
-  .layers input { accent-color: var(--c); margin: 0; }
-  .layers span.sw { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-  .bottom { display: grid; grid-template-columns: 1fr 1fr 300px; gap: 14px; padding: 10px 18px 14px; background: var(--panel); border-top: 1px solid var(--line); }
-  .metric { display: grid; gap: 4px; }
-  .metric .mh { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink2); gap: 6px; }
-  .metric .mh b { color: var(--ink); font-variant-numeric: tabular-nums; }
-  .metric .mh select { font: inherit; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
-  .metric canvas { width: 100%; height: 70px; }
-  .annot { display: grid; gap: 6px; font-size: 12px; color: var(--ink2); }
-  .annot .row { display: flex; gap: 6px; flex-wrap: wrap; }
-  .annot button { font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
-  .annot button.sel { border-color: var(--blue); color: var(--blue); font-weight: 600; }
-  .annot textarea { font: inherit; font-size: 12px; width: 100%; min-height: 40px; resize: vertical; border: 1px solid var(--line); border-radius: 6px; padding: 6px; background: var(--bg); color: var(--ink); }
-  .hint { font-size: 11px; color: var(--muted); }
-  .loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); font-size: 14px; color: var(--ink2); }
-  @media (max-width: 900px) { .app { grid-template-columns: 1fr; grid-template-rows: 220px 1fr; } .bottom { grid-template-columns: 1fr; } }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.45 Arial, "Helvetica Neue", Helvetica, sans-serif; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .app { display: grid; grid-template-rows: 44px 1fr; height: 100vh; }
+  .top { display: flex; align-items: center; gap: 22px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .top h1 { font-size: 15px; margin: 0; font-weight: bold; }
+  .top .sp { flex: 1; }
+  .top .src { color: var(--muted); font-size: 12px; }
+  .link { border: none; background: none; color: var(--accent); padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+  .body { display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+  .side { background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; overflow-x: hidden; min-height: 0; }
+  .main { min-width: 0; min-height: 0; overflow: hidden; }
+
+  .side .intro { padding: 14px 16px; color: var(--ink2); font-size: 12px; border-bottom: 1px solid var(--line); }
+
+  .kept { color: var(--good); font-weight: bold; } .lost { color: var(--bad); font-weight: bold; }
+  .small { font-size: 12px; color: var(--ink2); }
+
+  /* explorer */
+  .filters { padding: 12px 16px; display: grid; gap: 8px; border-bottom: 1px solid var(--line); }
+  .filters label { display: grid; grid-template-columns: 74px 1fr; align-items: center; gap: 8px; font-size: 12px; color: var(--ink2); }
+  .filters select { padding: 3px 4px; border: 1px solid var(--line); background: var(--panel); border-radius: 2px; min-width: 0; }
+  .filters .chk { grid-template-columns: auto 1fr; justify-content: start; }
+  .count { padding: 8px 16px; font-size: 12px; color: var(--ink2); border-bottom: 1px solid var(--line); }
+  .plist button { display: grid; grid-template-columns: 50px minmax(0, 1fr) auto; gap: 8px; width: 100%; text-align: left; border: none; border-bottom: 1px solid var(--line);
+    border-left: 3px solid transparent; background: none; padding: 6px 12px 6px 13px; }
+  .plist button:hover { background: var(--hover); }
+  .plist button.on { background: var(--sel); border-left-color: var(--accent); }
+  .plist .clk { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11px; padding-top: 1px; line-height: 1.35; }
+  .plist .who { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .plist .what { font-size: 12px; color: var(--ink2); }
+  .plist .val { font-variant-numeric: tabular-nums; font-size: 12px; color: var(--ink2); text-align: right; white-space: nowrap; }
+  .plist .mk { font-size: 11px; color: var(--accent); }
+
+  /* player */
+  .player { display: grid; grid-template-rows: auto 1fr auto; height: 100%; }
+  .phead { padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .crumb { font-size: 12px; color: var(--ink2); margin-bottom: 4px; display: flex; gap: 12px; align-items: center; }
+  .crumb .nav2 { margin-left: auto; display: flex; gap: 6px; }
+  .btn { border: 1px solid var(--line); background: var(--panel); padding: 4px 10px; border-radius: 2px; }
+  .btn:hover { background: var(--hover); } .btn.on { border-color: var(--accent); color: var(--accent); }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .phead .ttl { font-size: 16px; font-weight: bold; }
+  .phead .sub { color: var(--ink2); }
+  .pbody { display: grid; grid-template-columns: 1fr 290px; min-height: 0; }
+  .stage { position: relative; min-width: 0; min-height: 0; }
+  .stage canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  .stage canvas:active { cursor: grabbing; }
+  .banner { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); padding: 5px 14px; color: #fff; font-weight: bold; display: none; pointer-events: none; }
+  .legend { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: var(--ink2); background: var(--panel); padding: 3px 8px; display: flex; gap: 12px; pointer-events: none; opacity: .92; }
+  .legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; }
+  .loadmsg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink2); pointer-events: none; }
+  .panel { border-left: 1px solid var(--line); background: var(--panel); overflow-y: auto; min-height: 0; }
+  .panel h4 { margin: 0; padding: 10px 14px 6px; font-size: 12px; color: var(--ink2); font-weight: normal; display: flex; justify-content: space-between; }
+  .fac { display: grid; grid-template-columns: 18px 1fr auto; gap: 4px 6px; align-items: center; padding: 7px 14px; border-top: 1px solid var(--line); cursor: pointer; }
+  .fac:hover { background: var(--hover); } .fac.sel { background: var(--sel); }
+  .fac input { margin: 0; accent-color: var(--c); }
+  .fac .nm { font-weight: bold; } .fac .nm i { display: inline-block; width: 10px; height: 3px; background: var(--c); vertical-align: middle; margin-right: 6px; }
+  .fac .v { font-variant-numeric: tabular-nums; font-weight: bold; font-size: 14px; }
+  .fac .d { grid-column: 2 / 4; font-size: 12px; color: var(--ink2); }
+  .chart { padding: 8px 14px 4px; border-top: 1px solid var(--line); }
+  .chart canvas { width: 100%; height: 90px; display: block; }
+  .chart .cap { font-size: 11px; color: var(--muted); }
+  .quality { padding: 10px 14px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink2); }
+  .controls { display: flex; align-items: center; gap: 10px; padding: 8px 18px; background: var(--panel); border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .tl { flex: 1 1 300px; position: relative; padding-top: 2px; }
+  .tl input { width: 100%; margin: 0; accent-color: var(--accent); }
+  .tl .marks { position: relative; height: 16px; font-size: 11px; color: var(--muted); }
+  .tl .marks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  .tl .marks span::before { content: ""; position: absolute; left: 50%; top: -5px; width: 1px; height: 5px; background: var(--muted); }
+  .clock { font-variant-numeric: tabular-nums; min-width: 70px; }
+  .controls select { border: 1px solid var(--line); background: var(--panel); padding: 4px 6px; border-radius: 2px; }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: grid; place-items: center; z-index: 10; padding: 16px; }
+  .modal[hidden] { display: none; }
+  .modal .card { background: var(--panel); max-width: 640px; max-height: 90vh; overflow: auto; padding: 20px 24px; border: 1px solid var(--line); }
+  .modal h2 { font-size: 17px; margin: 0 0 8px; } .modal h3 { font-size: 14px; margin: 16px 0 4px; }
+  .modal ul { padding-left: 18px; margin: 4px 0; }
+  .loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); color: var(--ink2); z-index: 20; }
+  [hidden] { display: none !important; }
+  @media (max-width: 1000px) { .body { grid-template-columns: 1fr; grid-template-rows: 240px 1fr; } .pbody { grid-template-columns: 1fr; grid-template-rows: 1fr 260px; } .panel { border-left: none; border-top: 1px solid var(--line); } }
 </style>
 </head>
 <body>
-<div class="loading" id="loading">Loading skeletons…</div>
-<div class="app" id="app">
-  <aside>
-    <header>
-      <h1>Body pose viewer · under pressure</h1>
-      <p id="sub">Recorded possessions (A-League 2024/25, two body pose matches).</p>
-    </header>
-    <div class="group" id="profiles" style="display:none"><h2>Average profiles</h2><div id="plist"></div></div>
-    <div id="list"></div>
-  </aside>
-  <main>
-    <div class="info">
-      <div class="title" id="title"></div>
-      <div class="why" id="why"></div>
-      <div class="facts" id="facts"></div>
-    </div>
-    <div class="views" id="views">
-      <div class="view"><canvas id="cA"></canvas><div class="vlabel" id="lA"></div><div class="hud" id="hA"></div><div class="outcome" id="oA"></div>
-        <div class="legend"><span><i style="background:var(--blue-dark)"></i>ball carrier</span><span><i style="background:var(--blue-light)"></i>teammate</span><span><i style="background:var(--orange)"></i>opponent</span><span>drag to orbit · scroll to zoom</span></div></div>
-      <div class="view" id="vB" style="display:none"><canvas id="cB"></canvas><div class="vlabel" id="lB"></div><div class="hud" id="hB"></div><div class="outcome" id="oB"></div></div>
-    </div>
-    <div class="controls">
-      <button class="ctl" id="play" title="Play / pause (space)">▶ Play</button>
-      <select class="ctl" id="speed" title="Speed">
-        <option value="0.25">× 0.25</option><option value="0.5" selected>× 0.5</option><option value="1">× 1</option>
-      </select>
-      <div class="timeline">
-        <input type="range" id="slider" min="0" max="1000" value="0">
-        <div class="ticks"><span id="tmin"></span><span>0 s = possession start · dotted line = estimated contact</span><span id="tmax"></span></div>
-      </div>
-      <div class="time" id="time"></div>
-      <button class="ctl" id="to0" title="Go to the possession start (key 0)">↦ 0 s</button>
-      <button class="ctl" id="toC" title="Go to the estimated contact (key C)">↦ contact</button>
-      <select class="ctl" id="cam" title="Camera">
-        <option value="behind">Behind the carrier</option><option value="side">Side</option>
-        <option value="top">Top</option><option value="tv">TV camera</option>
-      </select>
-      <button class="ctl on" id="follow" title="The camera follows the carrier">Follow</button>
-      <button class="ctl" id="cmp" title="Two possessions side by side, synchronised on the possession start">Compare</button>
-      <div class="layers" id="layers">Show:
-        <label style="--c:var(--trunk)"><input type="checkbox" data-l="trunk" checked><span class="sw"></span>Trunk</label>
-        <label style="--c:var(--hips)"><input type="checkbox" data-l="hips" checked><span class="sw"></span>Hips</label>
-        <label style="--c:var(--arms)"><input type="checkbox" data-l="arms" checked><span class="sw"></span>Arms</label>
-        <label style="--c:var(--head)"><input type="checkbox" data-l="head" checked><span class="sw"></span>Head &amp; scans</label>
-        <label style="--c:var(--press)"><input type="checkbox" data-l="press" checked><span class="sw"></span>Presser</label>
-      </div>
-    </div>
-    <div class="bottom">
-      <div class="metric"><div class="mh"><span>Trunk lean (deg) · engaged above 15</span><b id="mLean"></b></div><canvas id="gLean"></canvas></div>
-      <div class="metric"><div class="mh"><select id="m2sel">
-          <option value="hip">Hips to opponent goal (deg)</option><option value="span">Arm span (x leg length)</option>
-          <option value="head">Head angle to the ball (deg)</option><option value="pdist">Distance to the presser (m)</option></select><b id="m2"></b></div><canvas id="g2"></canvas></div>
-      <div class="annot">
-        <div>What I see on this possession:</div>
-        <div class="row" id="annBtns">
-          <button data-v="ok">Lead visible</button><button data-v="no">Not visible</button><button data-v="doubt">Unclear / artefact</button>
+<div class="loading" id="loading">Loading...</div>
+
+<div class="modal" id="about" hidden><div class="card">
+  <h2>About this viewer</h2>
+  <p>Every skeleton is a real player possession from SkillCorner's open body pose data: two A-League 2024/25 matches,
+  29 joints per player, 25 frames per second. Nothing is simulated. The ball comes from broadcast tracking: it can sit
+  about half a metre off the feet, and it is drawn dashed when SkillCorner did not detect it.</p>
+  <h3>How to use it</h3>
+  <p>Filter the possessions on the left (match, team, pressure, outcome, how they start and end), sort them by a body measure,
+  and open one. The list shows, for each possession: match clock, player and team, pressure and what happened, then whether the
+  team kept the ball and, when the list is sorted by a measure, its value at the possession start.</p>
+  <h3>Measures on the ball carrier</h3>
+  <ul>
+    <li><b>Trunk lean</b>: angle of the hip-to-neck segment with the vertical.</li>
+    <li><b>Hips to goal</b>: angle between where the hips face and the opponent goal (0° = facing it).</li>
+    <li><b>Arm span</b>: wrist-to-wrist distance over leg length.</li>
+    <li><b>Head and scans</b>: head angle to the ball; a scan is the head more than 60° away from the ball for 0.12 s, in the 3 s before the reception.</li>
+    <li><b>Presser</b>: closest opponent, distance and closing speed.</li>
+  </ul>
+  <p>The factors are measured at the possession start (t = 0 on the timeline). "Expected" rates come from a context model
+  (pressure, position, zone, start type, reception difficulty, space, time, passing options, opponents ahead) fitted on the
+  18 open matches without body pose.</p>
+  <h3>Keys</h3>
+  <p>Space: play or pause. Left and right arrows: frame by frame. 0: possession start. C: estimated contact.
+  Up and down arrows: previous or next possession in the list. Drag to orbit, scroll to zoom.</p>
+  <button class="btn" id="aboutClose">Close</button>
+</div></div>
+
+<div class="app">
+  <div class="top">
+    <h1>Body pose viewer</h1>
+    <span class="sp"></span>
+    <span class="src" id="src"></span>
+    <button class="link" id="aboutBtn">About</button>
+  </div>
+  <div class="body">
+    <div class="side">
+      <div id="sideP">
+        <div class="filters">
+          <label>Match <select id="fMatch"></select></label>
+          <label>Team <select id="fTeam"></select></label>
+          <label>Pressure <select id="fPress">
+            <option value="">All</option><option value="hp">High or very high</option><option value="very_high_pressure">Very high</option>
+            <option value="high_pressure">High</option><option value="medium_pressure">Medium</option><option value="low_pressure">Low</option><option value="no_pressure">None</option></select></label>
+          <label>Outcome <select id="fOut"><option value="">All</option><option value="1">Ball kept</option><option value="0">Ball lost</option></select></label>
+          <label>Starts with <select id="fStart"><option value="">All</option><option value="pass_reception">Pass reception</option><option value="recovery">Recovery</option>
+            <option value="pass_interception">Interception</option><option value="other">Other</option></select></label>
+          <label>Ends with <select id="fEnd"><option value="">All</option><option value="pass">Pass</option><option value="possession_loss">Dispossessed</option>
+            <option value="shot">Shot</option><option value="clearance">Clearance</option><option value="foul_suffered">Foul won</option></select></label>
+          <label>Sort by <select id="fSort"><option value="time">Match time</option><option value="lean">Trunk lean</option><option value="hip">Hips to goal</option>
+            <option value="span">Arm span</option><option value="scans">Scans</option><option value="exp">Expected retention</option><option value="dur">Duration</option></select></label>
+          <label class="chk"><input type="checkbox" id="fGood" checked> Only well measured bodies (80% of frames or more)</label>
         </div>
-        <textarea id="note" placeholder="Note (e.g. the player straightens up at contact)"></textarea>
-        <div class="row"><button id="copy">Copy my annotations</button><span class="hint" id="copied"></span></div>
+        <div class="count" id="count"></div>
+        <div class="plist" id="plist"></div>
       </div>
     </div>
-  </main>
+    <div class="main">
+      <div class="player" id="playerView">
+        <div class="phead">
+          <div class="crumb"><span id="pos"></span>
+            <span class="nav2"><button class="btn" id="prev">Previous</button><button class="btn" id="next">Next</button></span></div>
+          <div class="ttl" id="ttl"></div>
+          <div class="sub" id="sub"></div>
+        </div>
+        <div class="pbody">
+          <div class="stage" id="stage">
+            <canvas id="cv"></canvas>
+            <div class="banner" id="banner"></div>
+            <div class="loadmsg" id="loadmsg" hidden>Loading the clip...</div>
+            <div class="legend"><span><i style="background:var(--carrier)"></i>ball carrier</span><span><i style="background:var(--mate)"></i>teammates</span>
+              <span><i style="background:var(--opp)"></i>opponents</span><span>ball dashed: position estimated</span></div>
+          </div>
+          <div class="panel">
+            <h4><span>On the ball carrier</span><span id="tnow"></span></h4>
+            <div id="facs"></div>
+            <div class="chart"><canvas id="spark"></canvas><div class="cap" id="sparkCap"></div></div>
+            <div class="quality" id="quality"></div>
+          </div>
+        </div>
+        <div class="controls">
+          <button class="btn" id="play" style="min-width:62px">Play</button>
+          <select id="speed" title="Speed"><option value="0.25">0.25x</option><option value="0.5" selected>0.5x</option><option value="1">1x</option></select>
+          <div class="tl"><input type="range" id="slider" min="0" max="1000" value="0"><div class="marks" id="marks"></div></div>
+          <span class="clock" id="clock"></span>
+          <select id="cam" title="Camera"><option value="behind">Behind the carrier</option><option value="side">Side</option><option value="top">From above</option><option value="tv">Broadcast</option></select>
+          <button class="btn on" id="follow" title="The camera follows the ball carrier">Follow</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
+
 <script>
 "use strict";
 const $ = (id) => document.getElementById(id);
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const DEG = Math.PI / 180;
-const ENGAGED = 15, SCAN_DEG = 60, SCAN_FRAMES = 3;
-let DATA, J, IDX = {};
+const DEG = Math.PI / 180, SCAN_DEG = 60, SCAN_FRAMES = 3;
+const J = ["nose", "lEye", "rEye", "lEar", "rEar", "neck", "lShoulder", "rShoulder", "lElbow", "rElbow", "lWrist", "rWrist",
+  "midHip", "lHip", "rHip", "lKnee", "rKnee", "lAnkle", "rAnkle", "lHeel", "rHeel", "lBigToe", "rBigToe"];
+const IDX = {}; J.forEach((n, i) => IDX[n] = i);
 const BONES = [["neck","nose"],["nose","lEye"],["nose","rEye"],["lEye","lEar"],["rEye","rEar"],["neck","lShoulder"],["neck","rShoulder"],
   ["lShoulder","lElbow"],["lElbow","lWrist"],["rShoulder","rElbow"],["rElbow","rWrist"],["neck","midHip"],["midHip","lHip"],["midHip","rHip"],
   ["lShoulder","lHip"],["rShoulder","rHip"],["lHip","lKnee"],["lKnee","lAnkle"],["rHip","rKnee"],["rKnee","rAnkle"],
   ["lAnkle","lHeel"],["lAnkle","lBigToe"],["lHeel","lBigToe"],["rAnkle","rHeel"],["rAnkle","rBigToe"],["rHeel","rBigToe"]];
-let PROF = null;
-const state = { prof: null, a: 0, b: null, t: -3, playing: false, speed: 0.5, follow: true, cam: "behind", compare: false, m2: "hip",
-  yaw: 0, pitch: 18 * DEG, dist: 9, userOrbit: false, layers: { trunk: true, hips: true, arms: true, head: true, press: true } };
+const PRESS = { no_pressure: "no pressure", low_pressure: "low pressure", medium_pressure: "medium pressure", high_pressure: "high pressure", very_high_pressure: "very high pressure" };
+const START = { pass_reception: "pass reception", recovery: "recovery", pass_interception: "interception", keep_possession: "keeps the ball",
+  throw_in_reception: "throw-in", free_kick_reception: "free kick", goal_kick_reception: "goal kick", corner_reception: "corner" };
+const END = { pass: "pass", possession_loss: "dispossessed", shot: "shot", clearance: "clearance", foul_suffered: "foul won" };
+const DIR = { forward: "forward", backward: "backward", sideway_left: "sideways", sideway_right: "sideways" };
+const fmt = (v, d = 0) => v === null || v === undefined || Number.isNaN(v) ? "n/a" : (+v).toFixed(d);
+const pct = (v) => Math.round(v * 100) + "%";
+const sgn = (v, d = 0) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v).toFixed(d);
 
-// ---------- geometry of the body (same definitions as scripts/pose_explore.py) ----------
-function jp(arr, name) { const k = IDX[name] * 3; const x = arr[k]; return Number.isNaN(x) ? null : [x, arr[k + 1], arr[k + 2]]; }
-const wrap = (a) => ((a + 180) % 360 + 360) % 360 - 180;
-const head2 = (dx, dy) => Math.atan2(dy, dx) / DEG;
-function measures(fr) {
-  const c = fr.players.find(p => p.role === 0); if (!c || !c.joints) return null;
-  const g = (n) => jp(c.joints, n), m = {};
-  const nk = g("neck"), mh = g("midHip"), lh = g("lHip"), rh = g("rHip");
-  if (nk && mh) { const v = sub(nk, mh); m.lean = Math.atan2(Math.hypot(v[0], v[1]), v[2]) / DEG; m.leanDir = [v[0], v[1]]; }
-  if (lh && rh) { m.hipHeading = head2(-(rh[1] - lh[1]), rh[0] - lh[0]); m.hip = Math.abs(wrap(m.hipHeading - 0)); }   // attack is +x
-  const lw = g("lWrist"), rw = g("rWrist"), lk = g("lKnee"), la = g("lAnkle");
-  if (lw && rw && lh && lk && la) { const leg = Math.hypot(...sub(lh, lk)) + Math.hypot(...sub(lk, la)); m.span = Math.hypot(lw[0] - rw[0], lw[1] - rw[1]) / leg; }
-  const n = g("nose"), le = g("lEar"), re = g("rEar");
-  if (n && le && re && fr.ball) { const ex = (le[0] + re[0]) / 2, ey = (le[1] + re[1]) / 2; m.headHeading = head2(n[0] - ex, n[1] - ey);
-    m.head = Math.abs(wrap(m.headHeading - head2(fr.ball[0] - c.x, fr.ball[1] - c.y))); }
-  let pr = null, d = 1e9; for (const p of fr.players) if (p.role === 2) { const dd = Math.hypot(p.x - c.x, p.y - c.y); if (dd < d) { d = dd; pr = p; } }
-  if (pr) { m.presser = pr; m.pdist = d; }
-  m.carrier = c; return m;
-}
+let POSS = [], BYID = {}, TH = {};
+const st = { mode: "player", list: [], i: -1, clip: null, t: -1, playing: false, speed: 0.5,
+  cam: "behind", follow: true, user: false, yaw: 0, pitch: 0, dist: 6, metric: "lean",
+  layers: { lean: true, hip: true, span: true, head: true, press: true } };
 
-// ---------- data ----------
-function decode(c) {
-  const bin = atob(c.joints); const buf = new ArrayBuffer(bin.length); const u8 = new Uint8Array(buf);
-  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  const a = new Int16Array(buf); const n = J.length * 3; let off = 0;
-  c.F = c.frames.map(([t, bx, by, bz, pls, , det]) => {
-    const players = pls.map(([pid, role, has, x, y]) => {
-      let joints = null;
-      if (has) { joints = new Float32Array(n); for (let k = 0; k < n; k++) { const v = a[off + k]; joints[k] = v === -32768 ? NaN : v / 100; } off += n; }
-      return { pid, role, x: x / 100, y: y / 100, joints };
-    });
-    return { t, ball: bx === null ? null : [bx / 100, by / 100, bz === null ? 0.11 : bz / 100], det: det !== 0, players };
-  });
-  c.tmin = c.F[0].t; c.tmax = c.F[c.F.length - 1].t;
-  const f0 = c.F.reduce((p, q) => Math.abs(q.t) < Math.abs(p.t) ? q : p);
-  const cp = f0.players.find(p => p.role === 0);
-  c.heading0 = 0;
-  if (cp && cp.joints) { const L = jp(cp.joints, "lHip"), R = jp(cp.joints, "rHip"); if (L && R) c.heading0 = Math.atan2(R[0] - L[0], -(R[1] - L[1])); }
-  // per-frame measures read on the drawn skeleton: curves, scans and the presser's closing speed
-  c.S = { t: [], lean: [], hip: [], span: [], head: [], pdist: [] };
-  for (const f of c.F) { const m = measures(f) || {}; c.S.t.push(f.t);
-    for (const k of ["lean", "hip", "span", "head", "pdist"]) c.S[k].push(m[k] === undefined ? null : m[k]); }
-  c.scans = []; let run = 0;
-  c.S.t.forEach((t, i) => { const above = t >= -3 && t < 0 && c.S.head[i] !== null && c.S.head[i] > SCAN_DEG;
-    run = above ? run + 1 : 0; if (run === SCAN_FRAMES) c.scans.push(c.S.t[i - SCAN_FRAMES + 1]); });
-}
-
-function frameAt(c, t) {
-  const F = c.F; if (t <= F[0].t) return F[0]; if (t >= F[F.length - 1].t) return F[F.length - 1];
-  let lo = 0, hi = F.length - 1;
-  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (F[mid].t <= t) lo = mid; else hi = mid; }
-  const A = F[lo], B = F[hi], w = (t - A.t) / (B.t - A.t || 1);
-  const mapB = new Map(B.players.map(p => [p.pid, p]));
-  const players = A.players.map(p => {
-    const q = mapB.get(p.pid); if (!q) return p;
-    let joints = p.joints;
-    if (p.joints && q.joints) { joints = new Float32Array(p.joints.length); for (let k = 0; k < joints.length; k++) joints[k] = p.joints[k] + (q.joints[k] - p.joints[k]) * w; }
-    return { pid: p.pid, role: p.role, x: p.x + (q.x - p.x) * w, y: p.y + (q.y - p.y) * w, joints };
-  });
-  const ball = A.ball && B.ball ? A.ball.map((v, i) => v + (B.ball[i] - v) * w) : A.ball;
-  return { t, ball, det: w < 0.5 ? A.det : B.det, players };
-}
-function seriesAt(c, key, t) {
-  const T = c.S.t; let best = 0; for (let i = 1; i < T.length; i++) if (Math.abs(T[i] - t) < Math.abs(T[best] - t)) best = i;
-  let s = 0, n = 0; for (let k = best - 2; k <= best + 2; k++) { const v = c.S[key][k]; if (v !== null && v !== undefined) { s += v; n++; } }
-  return n ? s / n : null;
-}
-function closing(c, t) {   // presser approach speed (m/s), positive when closing in
-  const a = seriesAt(c, "pdist", t - 0.2), b = seriesAt(c, "pdist", t);
-  return a === null || b === null ? null : (a - b) / 0.2;
-}
-
-// ---------- camera and projection ----------
-function camera(c, fr, W, H) {
-  const carrier = fr.players.find(p => p.role === 0);
-  const tgt = state.follow && carrier ? [carrier.x, carrier.y, 0.9] : [0, 0, 0.9];
-  let yaw = state.yaw, pitch = state.pitch, dist = state.dist;
-  if (!state.userOrbit) {
-    const h = c.heading0;
-    if (state.cam === "behind") { yaw = h + Math.PI; pitch = 14 * DEG; dist = 5.5; }
-    else if (state.cam === "side") { yaw = h + Math.PI / 2; pitch = 8 * DEG; dist = 6; }
-    else if (state.cam === "top") { yaw = -Math.PI / 2; pitch = 88 * DEG; dist = 12; }
-    else { yaw = -Math.PI / 2; pitch = 28 * DEG; dist = 15; }
-    state.yaw = yaw; state.pitch = pitch; state.dist = dist;
-  }
-  const eye = [tgt[0] + dist * Math.cos(pitch) * Math.cos(yaw), tgt[1] + dist * Math.cos(pitch) * Math.sin(yaw), tgt[2] + dist * Math.sin(pitch)];
-  const fwd = norm(sub(tgt, eye)); let right = cross(fwd, [0, 0, 1]);
-  if (Math.hypot(...right) < 1e-6) right = [Math.sin(yaw), -Math.cos(yaw), 0];
-  right = norm(right); const up = cross(right, fwd);
-  const f = 1.05 * Math.min(W, H);
-  return (p) => { const d = sub(p, eye); const zc = dot(d, fwd); if (zc < 0.2) return null;
-    return [W / 2 + f * dot(d, right) / zc, H / 2 - f * dot(d, up) / zc, zc, f / zc]; };
-}
+// ------------------------------------------------------------------ vectors and camera
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = (a) => { const n = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
-
-// ---------- rendering ----------
-function draw(canvas, c, hud, outEl) {
+const wrap = (a) => ((a + 180) % 360 + 360) % 360 - 180;
+const head2 = (dx, dy) => Math.atan2(dy, dx) / DEG;
+function makeCam(tgt, yaw, pitch, dist, W, H, zoom = 1.05) {
+  const eye = [tgt[0] + dist * Math.cos(pitch) * Math.cos(yaw), tgt[1] + dist * Math.cos(pitch) * Math.sin(yaw), tgt[2] + dist * Math.sin(pitch)];
+  const fwd = norm(sub(tgt, eye)); let right = cross(fwd, [0, 0, 1]);
+  if (Math.hypot(...right) < 1e-6) right = [Math.sin(yaw), -Math.cos(yaw), 0];
+  right = norm(right); const up = cross(right, fwd), f = zoom * Math.min(W, H);
+  const P = (p) => { const d = sub(p, eye), zc = dot(d, fwd); if (zc < 0.2) return null; return [W / 2 + f * dot(d, right) / zc, H / 2 - f * dot(d, up) / zc, zc, f / zc]; };
+  P.cs = (p) => { const d = sub(p, eye); return [dot(d, right), dot(d, up), dot(d, fwd)]; };   // camera space
+  P.pr = (c) => [W / 2 + f * c[0] / c[2], H / 2 - f * c[1] / c[2]];
+  return P;
+}
+// Path of a ground polygon, clipped at the camera's near plane so that a tile half behind the camera is drawn on its visible part.
+function clipPoly(g, P, pts) {
+  const C = pts.map(P.cs), N = 0.2, out = [];
+  for (let i = 0; i < C.length; i++) { const a = C[i], b = C[(i + 1) % C.length], ia = a[2] >= N, ib = b[2] >= N;
+    if (ia) out.push(a);
+    if (ia !== ib) { const t = (N - a[2]) / (b[2] - a[2]); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, N]); } }
+  if (out.length < 3) return false;
+  g.beginPath(); out.forEach((c, k) => { const q = P.pr(c); if (k) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); }); g.closePath(); return true;
+}
+function fit(canvas) {
   const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-  const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = css("--bg"); g.fillRect(0, 0, W, H);
-  const fr = frameAt(c, state.t); const P = camera(c, fr, W, H); const M = measures(fr) || {};
-  const carrier = fr.players.find(p => p.role === 0);
+  const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, W, H];
+}
+function line(g, A, B) { if (!A || !B) return; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); }
+function path(g, pts) { g.beginPath(); let pen = false; for (const q of pts) { if (!q) { pen = false; continue; } if (!pen) { g.moveTo(q[0], q[1]); pen = true; } else g.lineTo(q[0], q[1]); } g.stroke(); }
+function label(g, A, text, col, size = 12) {
+  if (!A) return; g.font = `bold ${size}px Arial, sans-serif`; const w = g.measureText(text).width;
+  g.fillStyle = css("--panel"); g.globalAlpha = 0.9; g.fillRect(A[0] - w / 2 - 4, A[1] - size + 2, w + 8, size + 5); g.globalAlpha = 1;
+  g.fillStyle = col; g.textAlign = "center"; g.fillText(text, A[0], A[1] + 3); g.textAlign = "left";
+}
+function arrow(g, A, B, col, w, dash) {
+  if (!A || !B) return; g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash(dash ? [5, 4] : []); line(g, A, B); g.setLineDash([]);
+  const dx = B[0] - A[0], dy = B[1] - A[1], n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, s = 6 + w * 2;
+  g.beginPath(); g.moveTo(B[0], B[1]); g.lineTo(B[0] - ux * s - uy * s * 0.6, B[1] - uy * s + ux * s * 0.6); g.lineTo(B[0] - ux * s + uy * s * 0.6, B[1] - uy * s - ux * s * 0.6); g.closePath(); g.fill();
+}
+function jp(arr, name) { const k = IDX[name] * 3, x = arr[k]; return x === null || Number.isNaN(x) ? null : [x, arr[k + 1], arr[k + 2]]; }
+
+// ------------------------------------------------------------------ body measures (same definitions as the analysis)
+function measures(fr) {
+  const c = fr.players.find(p => p.role === 0); if (!c || !c.joints) return {};
+  const g = (n) => jp(c.joints, n), m = { carrier: c };
+  const nk = g("neck"), mh = g("midHip"), lh = g("lHip"), rh = g("rHip");
+  if (nk && mh) { const v = sub(nk, mh); m.lean = Math.atan2(Math.hypot(v[0], v[1]), v[2]) / DEG; m.leanDir = [v[0], v[1]]; }
+  if (lh && rh) { m.hipHeading = head2(-(rh[1] - lh[1]), rh[0] - lh[0]); m.hip = Math.abs(wrap(m.hipHeading)); }
+  const lw = g("lWrist"), rw = g("rWrist"), lk = g("lKnee"), la = g("lAnkle");
+  if (lw && rw && lh && lk && la) { const leg = Math.hypot(...sub(lh, lk)) + Math.hypot(...sub(lk, la)); m.span = Math.hypot(lw[0] - rw[0], lw[1] - rw[1]) / leg; }
+  const n = g("nose"), le = g("lEar"), re = g("rEar");
+  if (n && le && re && fr.ball) { const ex = (le[0] + re[0]) / 2, ey = (le[1] + re[1]) / 2; m.headHeading = head2(n[0] - ex, n[1] - ey);
+    m.head = Math.abs(wrap(m.headHeading - head2(fr.ball[0] - c.x, fr.ball[1] - c.y))); }
+  let d = 1e9; for (const p of fr.players) if (p.role === 2) { const dd = Math.hypot(p.x - c.x, p.y - c.y); if (dd < d) { d = dd; m.presser = p; } }
+  if (m.presser) m.press = d;
+  return m;
+}
+
+// ------------------------------------------------------------------ clips
+const CACHE = new Map();
+async function loadClip(id) {
+  if (CACHE.has(id)) return CACHE.get(id);
+  const c = await (await fetch(`data/clips/${id}.json`)).json();
+  const bin = atob(c.joints), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const a = new Int16Array(u8.buffer), n = J.length * 3; let off = 0;
+  c.F = c.frames.map(([t, bx, by, bz, pls, , det]) => ({ t, det: det !== 0,
+    ball: bx === null ? null : [bx / 100, by / 100, bz === null ? 0.11 : bz / 100],
+    players: pls.map(([pid, role, has, x, y]) => { let joints = null;
+      if (has) { joints = new Float32Array(n); for (let k = 0; k < n; k++) { const v = a[off + k]; joints[k] = v === -32768 ? NaN : v / 100; } off += n; }
+      return { pid, role, x: x / 100, y: y / 100, joints }; }) }));
+  delete c.frames; delete c.joints;
+  c.tmin = c.F[0].t; c.tmax = c.F[c.F.length - 1].t;
+  const f0 = c.F.reduce((p, q) => Math.abs(q.t) < Math.abs(p.t) ? q : p), cp = f0.players.find(p => p.role === 0);
+  c.heading0 = 0; if (cp && cp.joints) { const L = jp(cp.joints, "lHip"), R = jp(cp.joints, "rHip"); if (L && R) c.heading0 = Math.atan2(R[0] - L[0], -(R[1] - L[1])); }
+  c.S = { t: [], lean: [], hip: [], span: [], head: [], press: [] };
+  for (const f of c.F) { const m = measures(f); c.S.t.push(f.t); for (const k of ["lean", "hip", "span", "head", "press"]) c.S[k].push(m[k] ?? null); }
+  for (const k of ["lean", "hip", "span", "head", "press"]) c.S[k] = smoothSeries(c.S[k]);
+  c.scans = []; let run = 0;
+  c.S.t.forEach((t, i) => { const above = t >= -3 && t < 0 && c.S.head[i] !== null && c.S.head[i] > SCAN_DEG; run = above ? run + 1 : 0;
+    if (run === SCAN_FRAMES) c.scans.push(c.S.t[i - SCAN_FRAMES + 1]); });
+  CACHE.set(id, c); if (CACHE.size > 30) CACHE.delete(CACHE.keys().next().value);
+  return c;
+}
+function smoothSeries(v) { return v.map((_, i) => { let s = 0, n = 0; for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < v.length && v[k] !== null) { s += v[k]; n++; } return n ? s / n : null; }); }
+function frameAt(c, t) {
+  const F = c.F; if (t <= F[0].t) return F[0]; if (t >= F[F.length - 1].t) return F[F.length - 1];
+  let lo = 0, hi = F.length - 1; while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (F[mid].t <= t) lo = mid; else hi = mid; }
+  const A = F[lo], B = F[hi], w = (t - A.t) / (B.t - A.t || 1), mapB = new Map(B.players.map(p => [p.pid, p]));
+  const players = A.players.map(p => { const q = mapB.get(p.pid); if (!q) return p; let joints = p.joints;
+    if (p.joints && q.joints) { joints = new Float32Array(p.joints.length); for (let k = 0; k < joints.length; k++) joints[k] = p.joints[k] + (q.joints[k] - p.joints[k]) * w; }
+    return { pid: p.pid, role: p.role, x: p.x + (q.x - p.x) * w, y: p.y + (q.y - p.y) * w, joints }; });
+  return { t, ball: A.ball && B.ball ? A.ball.map((v, i) => v + (B.ball[i] - v) * w) : A.ball, det: w < 0.5 ? A.det : B.det, players };
+}
+function at(c, key, t) { const T = c.S.t; let b = 0; for (let i = 1; i < T.length; i++) if (Math.abs(T[i] - t) < Math.abs(T[b] - t)) b = i; return c.S[key][b]; }
+
+// ------------------------------------------------------------------ pitch
+function stage(g, P, W, H, pitch, cx, cy) {
+  const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, css("--sky1")); sky.addColorStop(1, css("--sky2")); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  const toL = ([X, Y]) => [pitch.sign * (X - pitch.ox), pitch.sign * (Y - pitch.oy)];
+  const back = (lx, ly) => [lx * pitch.sign + pitch.ox, ly * pitch.sign + pitch.oy];
+  const g1 = css("--g1"), g2 = css("--g2"), TS = 3, RAD = 45;
+  for (let ix = -RAD; ix < RAD; ix += TS) for (let iy = -RAD; iy < RAD; iy += TS) {
+    const x0 = Math.floor(cx / TS) * TS + ix, y0 = Math.floor(cy / TS) * TS + iy;
+    if (!clipPoly(g, P, [[x0, y0, 0], [x0 + TS, y0, 0], [x0 + TS, y0 + TS, 0], [x0, y0 + TS, 0]])) continue;
+    const [X, Y] = back(x0 + TS / 2, y0 + TS / 2);
+    g.fillStyle = Math.abs(X) <= 52.5 && Math.abs(Y) <= 34 && Math.floor((X + 52.5) / 5.25) % 2 === 0 ? g1 : g2;
+    g.fill(); g.strokeStyle = g.fillStyle; g.lineWidth = 1; g.stroke();
+  }
+  g.strokeStyle = css("--lines"); g.lineWidth = 2; g.lineJoin = "round";
+  const pts = (list) => path(g, list.map(q => { const L = toL(q); return P([L[0], L[1], 0.01]); }));
+  const seg = (a, b) => { const n = Math.max(2, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]))); pts(Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n])); };
+  const rect = (x0, y0, x1, y1) => { seg([x0, y0], [x1, y0]); seg([x1, y0], [x1, y1]); seg([x1, y1], [x0, y1]); seg([x0, y1], [x0, y0]); };
+  const arc = (x, y, r, a0 = 0, a1 = 2 * Math.PI) => pts(Array.from({ length: 49 }, (_, i) => { const a = a0 + (a1 - a0) * i / 48; return [x + r * Math.cos(a), y + r * Math.sin(a)]; }));
+  rect(-52.5, -34, 52.5, 34); seg([0, -34], [0, 34]); arc(0, 0, 9.15);
+  for (const s of [-1, 1]) {
+    rect(s * 52.5, -20.16, s * 36, 20.16); rect(s * 52.5, -9.16, s * 47, 9.16);
+    const a = Math.acos(5.5 / 9.15); arc(s * 41, 0, 9.15, s > 0 ? Math.PI - a : -a, s > 0 ? Math.PI + a : a);
+    const posts = [[s * 52.5, -3.66], [s * 52.5, 3.66]].map(toL); g.strokeStyle = "#ffffff"; g.lineWidth = 3;
+    for (const q of posts) line(g, P([q[0], q[1], 0]), P([q[0], q[1], 2.44]));
+    line(g, P([posts[0][0], posts[0][1], 2.44]), P([posts[1][0], posts[1][1], 2.44])); g.strokeStyle = css("--lines"); g.lineWidth = 2;
+  }
+}
+function ring(g, P, x, y, r, col, w = 2) { g.strokeStyle = col; g.lineWidth = w; path(g, Array.from({ length: 33 }, (_, k) => P([x + r * Math.cos(k / 16 * Math.PI), y + r * Math.sin(k / 16 * Math.PI), 0.01]))); }
+
+// ------------------------------------------------------------------ 3D player
+function draw() {
+  const c = st.clip; if (!c) return;
+  const [g, W, H] = fit($("cv")), fr = frameAt(c, st.t), M = measures(fr), carrier = M.carrier;
   const cx = carrier ? carrier.x : 0, cy = carrier ? carrier.y : 0;
-  g.lineWidth = 1; g.strokeStyle = css("--grid");
-  const R = 12, gx0 = Math.round(cx), gy0 = Math.round(cy);
-  for (let k = -R; k <= R; k++) { line(g, P([gx0 + k, gy0 - R, 0]), P([gx0 + k, gy0 + R, 0])); line(g, P([gx0 - R, gy0 + k, 0]), P([gx0 + R, gy0 + k, 0])); }
-  g.strokeStyle = css("--grid"); g.lineWidth = 3;
-  for (const p of fr.players) if (p.joints) for (const [u, v] of BONES) { const A = jp(p.joints, u), B = jp(p.joints, v); if (A && B) line(g, P([A[0], A[1], 0]), P([B[0], B[1], 0])); }
-  const L = state.layers;
-  // ground layers: hips arrow vs goal direction, presser link
-  if (L.hips && M.hipHeading !== undefined) {
+  if (!st.user) {
+    const h = c.heading0;
+    ({ behind: [h + Math.PI, 20, 8.5], side: [h + Math.PI / 2, 10, 8], top: [-Math.PI / 2, 88, 13], tv: [-Math.PI / 2, 28, 16] })[st.cam]
+      .forEach((v, k) => { if (k === 0) st.yaw = v; else if (k === 1) st.pitch = v * DEG; else st.dist = v; });
+  }
+  const P = makeCam(st.follow && carrier ? [cx, cy, 0.9] : [0, 0, 0.9], st.yaw, st.pitch, st.dist, W, H);
+  stage(g, P, W, H, c.pitch, cx, cy);
+  for (const p of fr.players) { const S = P([p.x, p.y, 0]); if (!S) continue; g.fillStyle = "rgba(0,0,0,0.2)"; g.beginPath(); g.ellipse(S[0], S[1], 0.36 * S[3], 0.12 * S[3], 0, 0, 2 * Math.PI); g.fill(); }
+  const L = st.layers;
+  if (L.hip && M.hipHeading !== undefined) {
     const h = M.hipHeading * DEG, o = [cx, cy, 0.02];
-    arrow(g, P, o, add(o, [Math.cos(h) * 1.5, Math.sin(h) * 1.5, 0]), css("--hips"), 3);
-    arrow(g, P, o, add(o, [1.5, 0, 0]), css("--muted"), 1.5, true);
-    arcGround(g, P, o, 0.7, 0, h, css("--hips"));
-    label(g, P(add(o, [Math.cos(h / 2) * 0.95, Math.sin(h / 2) * 0.95, 0])), `${Math.round(M.hip)}°`, css("--hips"));
+    arrow(g, P(o), P(add(o, [1.6, 0, 0])), css("--muted"), 1.5, true);
+    arrow(g, P(o), P(add(o, [Math.cos(h) * 1.6, Math.sin(h) * 1.6, 0])), css("--hips"), 3);
+    const d = wrap(M.hipHeading) * DEG; g.strokeStyle = css("--hips"); g.lineWidth = 2;
+    path(g, Array.from({ length: 25 }, (_, k) => P(add(o, [Math.cos(d * k / 24) * 0.75, Math.sin(d * k / 24) * 0.75, 0]))));
   }
   if (L.press && M.presser) {
     ring(g, P, M.presser.x, M.presser.y, 0.55, css("--press"));
     g.setLineDash([4, 4]); g.strokeStyle = css("--press"); g.lineWidth = 1.5; line(g, P([cx, cy, 0.02]), P([M.presser.x, M.presser.y, 0.02])); g.setLineDash([]);
-    label(g, P([(cx + M.presser.x) / 2, (cy + M.presser.y) / 2, 0.05]), `${M.pdist.toFixed(1)} m`, css("--press"));
+    label(g, P([(cx + M.presser.x) / 2, (cy + M.presser.y) / 2, 0.05]), `${M.press.toFixed(1)} m`, css("--press"), 11);
   }
-  if (carrier) ring(g, P, cx, cy, 0.55, css("--blue-dark"));
+  if (carrier) ring(g, P, cx, cy, 0.6, css("--carrier"));
   const segs = [];
   for (const p of fr.players) {
-    const col = p.role === 0 ? css("--blue-dark") : p.role === 1 ? css("--blue-light") : css("--orange");
-    const w = p.role === 0 ? 4.2 : 2.6;
+    const col = p.role === 0 ? css("--carrier") : p.role === 1 ? css("--mate") : css("--opp"), w = p.role === 0 ? 4.6 : 3;
     if (!p.joints) { const A = P([p.x, p.y, 0]), B = P([p.x, p.y, 1.75]); if (A && B) segs.push({ z: (A[2] + B[2]) / 2, A, B, col, w: 2, dash: true }); continue; }
-    for (const [u, v] of BONES) {
-      const a = jp(p.joints, u), b = jp(p.joints, v); if (!a || !b) continue;
-      const A = P(a), B = P(b); if (A && B) segs.push({ z: (A[2] + B[2]) / 2, A, B, col, w });
-    }
+    for (const [u, v] of BONES) { const a = jp(p.joints, u), b = jp(p.joints, v); if (!a || !b) continue; const A = P(a), B = P(b);
+      if (A && B) segs.push({ z: (A[2] + B[2]) / 2, A, B, col, w, outline: p.role === 0 }); }
     const nose = jp(p.joints, "nose"); if (nose) { const N = P(nose); if (N) segs.push({ z: N[2], A: N, head: true, col, r: (p.role === 0 ? 0.12 : 0.1) * N[3] }); }
   }
   if (fr.ball) { const B0 = P([fr.ball[0], fr.ball[1], 0]), B = P(fr.ball);
-    if (B0) { g.fillStyle = css("--grid"); g.beginPath(); g.ellipse(B0[0], B0[1], 0.13 * B0[3], 0.05 * B0[3], 0, 0, 2 * Math.PI); g.fill(); }
-    if (B) segs.push({ z: B[2], A: B, ball: true, r: Math.max(3, 0.13 * B[3]) }); }
-  segs.sort((s1, s2) => s2.z - s1.z);
-  compass(g, P, cx, cy, W);
+    if (B0) { g.fillStyle = "rgba(0,0,0,0.25)"; g.beginPath(); g.ellipse(B0[0], B0[1], 0.13 * B0[3], 0.05 * B0[3], 0, 0, 2 * Math.PI); g.fill(); }
+    if (B) segs.push({ z: B[2], A: B, ball: true, r: Math.max(3, 0.12 * B[3]) }); }
+  segs.sort((a, b) => b.z - a.z);
   for (const s of segs) {
-    if (s.ball) {
-      g.fillStyle = fr.det ? "#ffffff" : "rgba(255,255,255,0)"; g.strokeStyle = fr.det ? css("--ink") : css("--ink2");
-      g.lineWidth = 1.5; g.setLineDash(fr.det ? [] : [3, 3]); g.beginPath(); g.arc(s.A[0], s.A[1], s.r, 0, 2 * Math.PI); g.fill(); g.stroke(); g.setLineDash([]);
-      if (!fr.det) { g.fillStyle = css("--ink2"); g.font = "11px system-ui"; g.fillText("estimated ball", s.A[0] + s.r + 4, s.A[1] + 4); }
-      continue; }
-    if (s.head) { g.fillStyle = s.col; g.beginPath(); g.arc(s.A[0], s.A[1], Math.max(3, s.r), 0, 2 * Math.PI); g.fill(); continue; }
-    g.strokeStyle = s.col; g.lineWidth = s.w * Math.min(1.6, Math.max(0.6, 8 / s.z)); g.lineCap = "round";
-    g.setLineDash(s.dash ? [5, 4] : []); line(g, s.A, s.B); g.setLineDash([]);
+    if (s.ball) { g.fillStyle = fr.det ? "#ffffff" : "rgba(255,255,255,0.15)"; g.strokeStyle = "#222"; g.lineWidth = 1.5; g.setLineDash(fr.det ? [] : [3, 3]);
+      g.beginPath(); g.arc(s.A[0], s.A[1], s.r, 0, 2 * Math.PI); g.fill(); g.stroke(); g.setLineDash([]); continue; }
+    if (s.head) { g.fillStyle = s.col; g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = 1.5; g.beginPath(); g.arc(s.A[0], s.A[1], Math.max(3.5, s.r), 0, 2 * Math.PI); g.fill(); g.stroke(); continue; }
+    const lw = s.w * Math.min(1.7, Math.max(0.6, 8 / s.z)); g.lineCap = "round";
+    if (s.outline) { g.strokeStyle = "rgba(255,255,255,0.95)"; g.lineWidth = lw + 3; line(g, s.A, s.B); }
+    g.strokeStyle = s.col; g.lineWidth = lw; g.setLineDash(s.dash ? [5, 4] : []); line(g, s.A, s.B); g.setLineDash([]);
   }
-  // body layers, drawn over the skeleton
   const cj = carrier && carrier.joints ? (n) => jp(carrier.joints, n) : () => null;
-  if (L.trunk && M.lean !== undefined) {
+  if (L.lean && M.lean !== undefined) {
     const mh = cj("midHip"), nk = cj("neck");
-    if (mh && nk) {
-      const col = M.lean >= ENGAGED ? css("--trunk") : css("--muted");
-      g.strokeStyle = col; g.lineWidth = 6; g.globalAlpha = 0.85; line(g, P(mh), P(nk)); g.globalAlpha = 1;
-      g.setLineDash([3, 3]); g.lineWidth = 1.5; g.strokeStyle = css("--ink2"); line(g, P(mh), P(add(mh, [0, 0, 0.75]))); g.setLineDash([]);
-      const d = M.leanDir, n = Math.hypot(d[0], d[1]) || 1, u = [d[0] / n, d[1] / n, 0];   // arc in the vertical plane of the lean
-      g.strokeStyle = col; g.lineWidth = 2.5; g.beginPath(); let first = true;
-      for (let k = 0; k <= 16; k++) { const a = M.lean * DEG * k / 16; const q = P(add(mh, add(mul(u, 0.42 * Math.sin(a)), [0, 0, 0.42 * Math.cos(a)])));
-        if (!q) continue; if (first) { g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]); }
-      g.stroke();
-      label(g, P(add(mh, add(mul(u, 0.5 * Math.sin(M.lean * DEG / 2) + 0.12), [0, 0, 0.55]))), `${Math.round(M.lean)}°`, col);
-    }
+    if (mh && nk) { const col = css("--trunk");
+      g.setLineDash([3, 3]); g.lineWidth = 1.5; g.strokeStyle = "#ffffff"; line(g, P(mh), P(add(mh, [0, 0, 0.8]))); g.setLineDash([]);
+      const d = M.leanDir, n = Math.hypot(d[0], d[1]) || 1, u = [d[0] / n, d[1] / n, 0];
+      g.strokeStyle = col; g.lineWidth = 2.5; path(g, Array.from({ length: 17 }, (_, k) => { const a = M.lean * DEG * k / 16; return P(add(mh, add(mul(u, 0.45 * Math.sin(a)), [0, 0, 0.45 * Math.cos(a)]))); }));
+      label(g, P(add(mh, add(mul(u, 0.5 * Math.sin(M.lean * DEG / 2) + 0.15), [0, 0, 0.58]))), `${Math.round(M.lean)}°`, col); }
   }
-  if (L.arms && M.span !== undefined) {
-    const lw = cj("lWrist"), rw = cj("rWrist");
-    if (lw && rw) { g.strokeStyle = css("--arms"); g.lineWidth = 2.5; g.setLineDash([6, 4]); line(g, P(lw), P(rw)); g.setLineDash([]);
-      label(g, P(mul(add(lw, rw), 0.5)), `span ${M.span.toFixed(2)}`, css("--arms")); }
-  }
-  if (L.head && M.headHeading !== undefined) {
-    const nose = cj("nose");
-    if (nose) { const scan = M.head > SCAN_DEG && state.t < 0 && state.t >= -3;
-      const h = M.headHeading * DEG, col = scan ? css("--head") : css("--ink2");
-      g.fillStyle = col; g.globalAlpha = scan ? 0.28 : 0.12; g.beginPath(); const A = P(nose);
-      const B = P(add(nose, [Math.cos(h - 0.35) * 2.2, Math.sin(h - 0.35) * 2.2, -0.4])), C = P(add(nose, [Math.cos(h + 0.35) * 2.2, Math.sin(h + 0.35) * 2.2, -0.4]));
-      if (A && B && C) { g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(C[0], C[1]); g.closePath(); g.fill(); }
-      g.globalAlpha = 1;
-      if (scan && A) label(g, [A[0], A[1] - 18], "SCAN", css("--head"));
-    }
-  }
-  // HUD and outcome
-  const nScans = c.scans.filter(s => s <= state.t).length, cl = closing(c, state.t), m = c.meta;
-  const rows = [];
-  if (L.trunk) rows.push(["--trunk", `Trunk lean <b>${fmt(M.lean, 0)}°</b> ${M.lean >= ENGAGED ? "engaged" : "upright"}`]);
-  if (L.hips) rows.push(["--hips", `Hips to opponent goal <b>${fmt(M.hip, 0)}°</b> ${M.hip !== undefined ? (M.hip < 45 ? "open" : M.hip > 135 ? "closed" : "side-on") : ""}`]);
-  if (L.arms) rows.push(["--arms", `Arm span <b>${fmt(M.span, 2)}</b> × leg length`]);
-  if (L.head) rows.push(["--head", `Head to ball <b>${fmt(M.head, 0)}°</b> · scans before reception <b>${nScans}</b>`]);
-  if (L.press) rows.push(["--press", `Presser <b>${fmt(M.pdist, 1)} m</b>${cl !== null ? ` · closing <b>${fmt(cl, 1)} m/s</b>` : ""}`]);
-  hud.innerHTML = rows.map(([v, h]) => `<div style="--c:var(${v})">${h}</div>`).join("");
-  if (state.t >= (m.dur || 0) + 0.05) { outEl.style.display = "block"; outEl.textContent = outcomeText(m);
-    outEl.style.background = m.retained ? css("--ok") : css("--bad"); outEl.style.color = "#fff"; }
-  else outEl.style.display = "none";
-}
-function arrow(g, P, a, b, col, w, dash) {
-  const A = P(a), B = P(b); if (!A || !B) return;
-  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash(dash ? [5, 4] : []); line(g, A, B); g.setLineDash([]);
-  const dx = B[0] - A[0], dy = B[1] - A[1], n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, s = 6 + w * 2;
-  g.beginPath(); g.moveTo(B[0], B[1]); g.lineTo(B[0] - ux * s - uy * s * 0.6, B[1] - uy * s + ux * s * 0.6); g.lineTo(B[0] - ux * s + uy * s * 0.6, B[1] - uy * s - ux * s * 0.6); g.closePath(); g.fill();
-}
-function arcGround(g, P, o, r, a0, a1, col) {
-  const d = wrap((a1 - a0) / DEG) * DEG; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); let first = true;
-  for (let k = 0; k <= 24; k++) { const a = a0 + d * k / 24; const q = P(add(o, [Math.cos(a) * r, Math.sin(a) * r, 0])); if (!q) continue;
-    if (first) { g.moveTo(q[0], q[1]); first = false; } else g.lineTo(q[0], q[1]); }
-  g.stroke();
-}
-function label(g, A, text, col) {
-  if (!A) return; g.font = "600 12px system-ui"; const w = g.measureText(text).width;
-  g.fillStyle = css("--panel"); g.globalAlpha = 0.85; g.fillRect(A[0] - w / 2 - 4, A[1] - 9, w + 8, 17); g.globalAlpha = 1;
-  g.fillStyle = col; g.textAlign = "center"; g.fillText(text, A[0], A[1] + 4); g.textAlign = "left";
+  if (L.span && M.span !== undefined) { const lw = cj("lWrist"), rw = cj("rWrist");
+    if (lw && rw) { g.strokeStyle = css("--arms"); g.lineWidth = 2.5; g.setLineDash([6, 4]); line(g, P(lw), P(rw)); g.setLineDash([]); } }
+  if (L.head && M.headHeading !== undefined) { const nose = cj("nose");
+    if (nose) { const scan = M.head > SCAN_DEG && st.t < 0 && st.t >= -3, h = M.headHeading * DEG;
+      const A = P(nose), B = P(add(nose, [Math.cos(h - 0.35) * 2.2, Math.sin(h - 0.35) * 2.2, -0.4])), C = P(add(nose, [Math.cos(h + 0.35) * 2.2, Math.sin(h + 0.35) * 2.2, -0.4]));
+      g.fillStyle = css("--head"); g.globalAlpha = scan ? 0.35 : 0.13;
+      if (A && B && C) { g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(C[0], C[1]); g.closePath(); g.fill(); }
+      g.globalAlpha = 1; if (scan && A) label(g, [A[0], A[1] - 20], "scan", css("--head"), 11); } }
+  compass(g, P, cx, cy, W);
+  const p = BYID[c.id], ended = st.t >= (p.dur || 0) + 0.05, b = $("banner");
+  b.style.display = ended ? "block" : "none";
+  if (ended) { b.textContent = outcomeText(p); b.style.background = p.kept ? css("--good") : css("--bad"); }
 }
 function compass(g, P, cx, cy, W) {
   const A = P([cx, cy, 0]), B = P([cx + 1, cy, 0]); if (!A || !B) return;
   let dx = B[0] - A[0], dy = B[1] - A[1]; const n = Math.hypot(dx, dy); if (n < 1e-3) return; dx /= n; dy /= n;
-  const ox = W - 62, oy = 52, L = 22;
-  g.fillStyle = css("--panel"); g.strokeStyle = css("--line"); g.lineWidth = 1; g.beginPath(); g.arc(ox, oy, 30, 0, 2 * Math.PI); g.fill(); g.stroke();
-  g.strokeStyle = css("--ink"); g.lineWidth = 2.5; g.lineCap = "round"; g.beginPath(); g.moveTo(ox - dx * L, oy - dy * L); g.lineTo(ox + dx * L, oy + dy * L); g.stroke();
-  const hx = ox + dx * L, hy = oy + dy * L; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx - dx * 9 - dy * 6, hy - dy * 9 + dx * 6); g.moveTo(hx, hy); g.lineTo(hx - dx * 9 + dy * 6, hy - dy * 9 - dx * 6); g.stroke();
-  g.fillStyle = css("--ink2"); g.font = "11px system-ui"; g.textAlign = "center"; g.fillText("opponent goal", ox, oy + 46); g.textAlign = "left";
+  const ox = W - 50, oy = 44, L = 18;
+  g.fillStyle = css("--panel"); g.globalAlpha = 0.92; g.fillRect(ox - 42, oy - 30, 84, 74); g.globalAlpha = 1;
+  g.strokeStyle = css("--ink"); g.lineWidth = 2.5; g.lineCap = "round"; line(g, [ox - dx * L, oy - dy * L], [ox + dx * L, oy + dy * L]);
+  const hx = ox + dx * L, hy = oy + dy * L; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx - dx * 8 - dy * 5, hy - dy * 8 + dx * 5); g.moveTo(hx, hy); g.lineTo(hx - dx * 8 + dy * 5, hy - dy * 8 - dx * 5); g.stroke();
+  g.fillStyle = css("--ink2"); g.font = "11px Arial, sans-serif"; g.textAlign = "center"; g.fillText("attack", ox, oy + 36); g.textAlign = "left";
 }
-function line(g, A, B) { if (!A || !B) return; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke(); }
-function ring(g, P, x, y, r, col) {
-  g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); let first = true;
-  for (let k = 0; k <= 32; k++) { const a = k / 32 * 2 * Math.PI; const p = P([x + r * Math.cos(a), y + r * Math.sin(a), 0]); if (!p) continue;
-    if (first) { g.moveTo(p[0], p[1]); first = false; } else g.lineTo(p[0], p[1]); }
-  g.stroke();
+function outcomeText(p) {
+  let s = END[p.end] || p.end; if (p.end === "pass" && p.pass) s += p.pass === "successful" ? " completed" : " failed";
+  if (p.end === "pass" && p.dir) s += `, ${DIR[p.dir] || p.dir}`; return (p.kept === 1 ? "Ball kept: " : p.kept === 0 ? "Ball lost: " : "") + s;
 }
 
-// ---------- average profiles ----------
-function profFrame(md, g, t) {
-  const T = PROF.t; let i = 0; while (i < T.length - 1 && T[i + 1] <= t) i++;
-  const j = Math.min(i + 1, T.length - 1), w = T[j] > T[i] ? Math.max(0, Math.min(1, (t - T[i]) / (T[j] - T[i]))) : 0;
-  const A = md.groups[g].frames[i], B = md.groups[g].frames[j];
-  const out = new Float32Array(J.length * 3);
-  for (let k = 0; k < out.length; k++) { const a = A[k], b = B[k]; out[k] = a === null || b === null ? NaN : a + (b - a) * w; }
-  return out;
+// ------------------------------------------------------------------ factor panel
+function third(key, v, p) {
+  if (v === null || v === undefined) return "";
+  if (key === "lean") { const t = TH.lean[p.pressure === "high_pressure" || p.pressure === "very_high_pressure" ? "hp" : "other"]; return v <= t[0] ? "upright third" : v >= t[1] ? "engaged third" : "middle third"; }
+  if (key === "hip") return v < 45 ? "open" : v > 135 ? "closed" : "side-on";
+  if (key === "span") return v <= TH.span[0] ? "close" : v >= TH.span[1] ? "wide" : "middle third";
+  return "";
 }
-function groupLean(gr, t) { const T = PROF.t; let b = 0; for (let i = 1; i < T.length; i++) if (Math.abs(T[i] - t) < Math.abs(T[b] - t)) b = i; return gr.lean[b]; }
-function leanOf(jt) { const nk = jp(jt, "neck"), mh = jp(jt, "midHip"); if (!nk || !mh) return null; const v = sub(nk, mh); return Math.atan2(Math.hypot(v[0], v[1]), v[2]) / DEG; }
-function hipOf(jt) { const l = jp(jt, "lHip"), r = jp(jt, "rHip"); if (!l || !r) return null; return head2(-(r[1] - l[1]), r[0] - l[0]); }
-function drawProfile(canvas, hud) {
-  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
-  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-  const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = css("--bg"); g.fillRect(0, 0, W, H);
-  const md = PROF.modes[state.prof], body = md.frame === "body";
-  if (!state.userOrbit) { if (body) { state.yaw = -Math.PI / 2; state.pitch = 6 * DEG; state.dist = 3.1; } else { state.yaw = -Math.PI / 2 - 0.5; state.pitch = 55 * DEG; state.dist = 3.6; } }
-  const saved = state.follow, keep = state.userOrbit; state.follow = false; state.userOrbit = true;
-  const P = camera({ heading0: 0 }, { players: [] }, W, H); state.follow = saved; state.userOrbit = keep;
-  g.strokeStyle = css("--grid"); g.lineWidth = 1;
-  for (let k = -3; k <= 3; k++) { line(g, P([k * 0.5, -1.5, 0]), P([k * 0.5, 1.5, 0])); line(g, P([-1.5, k * 0.5, 0]), P([1.5, k * 0.5, 0])); }
-  const cols = [css("--orange"), css("--blue-dark")];
-  arrow(g, P, [0, 0, 0.01], [1.3, 0, 0.01], css("--muted"), 1.5, true);
-  label(g, P([1.45, 0, 0.05]), body ? "hips face this way" : "opponent goal", css("--muted"));
-  const rows = [];
-  md.groups.forEach((gr, gi) => {
-    const jt = profFrame(md, gi, state.t), col = cols[gi];
-    g.globalAlpha = gi === 0 ? 0.75 : 1;
-    for (const [u, v] of BONES) { const a = jp(jt, u), b = jp(jt, v); if (!a || !b) continue; g.strokeStyle = col; g.lineWidth = 5; g.lineCap = "round"; line(g, P(a), P(b)); }
-    const nose = jp(jt, "nose"); if (nose) { const N = P(nose); if (N) { g.fillStyle = col; g.beginPath(); g.arc(N[0], N[1], Math.max(4, 0.11 * N[3]), 0, 2 * Math.PI); g.fill(); } }
-    g.globalAlpha = 1;
-    const lean = leanOf(jt), hip = hipOf(jt), mh = jp(jt, "midHip"), nk = jp(jt, "neck");
-    if (state.layers.trunk && mh && nk) { g.setLineDash([3, 3]); g.strokeStyle = css("--ink2"); g.lineWidth = 1.2; line(g, P(mh), P(add(mh, [0, 0, 0.7]))); g.setLineDash([]);
-      const gl = groupLean(gr, state.t);
-      label(g, P(add(nk, [0.35 * (gi === 0 ? -1 : 1), 0, 0.25])), `${fmt(gl, 0)}°`, col); }
-    if (!body && state.layers.hips && hip !== null) { const h = hip * DEG; arrow(g, P, [0, 0, 0.02], [Math.cos(h) * 1.1, Math.sin(h) * 1.1, 0.02], col, 3); }
-    rows.push([gi === 0 ? "--orange" : "--blue-dark", `<b>${gr.label}</b> · ${gr.n} possessions · <b>${Math.round(gr.rate * 100)}%</b> ${gr.rate_word} (context expects ${Math.round(gr.expected * 100)}%) · mean trunk lean <b>${fmt(groupLean(gr, state.t), 0)}°</b>${!body && hip !== null ? ` · hips to goal <b>${Math.round(Math.abs(wrap(hip)))}°</b>` : ""}`]);
+const FACS = [
+  { k: "lean", name: "Trunk lean", c: "--trunk", u: "°", d: 0, start: "lean" },
+  { k: "hip", name: "Hips to goal", c: "--hips", u: "°", d: 0, start: "hip" },
+  { k: "span", name: "Arm span", c: "--arms", u: "", d: 2, start: "span" },
+  { k: "head", name: "Head to ball", c: "--head", u: "°", d: 0 },
+  { k: "press", name: "Presser", c: "--press", u: " m", d: 1 },
+];
+function buildFacs() {
+  $("facs").innerHTML = FACS.map(f => `<div class="fac" data-k="${f.k}" style="--c:var(${f.c})"><input type="checkbox" ${st.layers[f.k] ? "checked" : ""} title="Draw on the body">
+    <span class="nm"><i></i>${f.name}</span><span class="v" id="v_${f.k}"></span><span class="d" id="d_${f.k}"></span></div>`).join("");
+  document.querySelectorAll(".fac").forEach(el => {
+    el.querySelector("input").addEventListener("click", e => { e.stopPropagation(); st.layers[el.dataset.k] = e.target.checked; render(); });
+    el.addEventListener("click", () => { st.metric = el.dataset.k; render(); });
   });
-  hud.innerHTML = rows.map(([v, h]) => `<div style="--c:var(${v})">${h}</div>`).join("");
+}
+function panel() {
+  const c = st.clip, p = BYID[c.id];
+  $("tnow").textContent = `t = ${st.t >= 0 ? "+" : ""}${st.t.toFixed(2)} s`;
+  const nScans = c.scans.filter(s => s <= st.t).length;
+  for (const f of FACS) {
+    const v = at(c, f.k, st.t);
+    let val = fmt(v, f.d) + (v === null ? "" : f.u), det = "";
+    if (f.start) { const s0 = p[f.start]; det = `at the start ${fmt(s0, f.d)}${s0 === null ? "" : f.u}${s0 !== null ? ", " + third(f.k, s0, p) : ""}`; }
+    if (f.k === "span" && v !== null) val += " × leg";
+    if (f.k === "head") det = p.start === "pass_reception" ? `scans before the reception: ${nScans} seen so far, ${p.scans ?? "n/a"} in total` : "scans counted on pass receptions only";
+    if (f.k === "press") { const a = at(c, "press", st.t - 0.2), b = at(c, "press", st.t); det = a !== null && b !== null ? `closing at ${((a - b) / 0.2).toFixed(1)} m/s` : ""; }
+    $("v_" + f.k).textContent = val; $("d_" + f.k).textContent = det;
+  }
+  document.querySelectorAll(".fac").forEach(el => el.classList.toggle("sel", el.dataset.k === st.metric));
+  const f = FACS.find(x => x.k === st.metric);
+  spark($("spark"), c.S.t, c.S[st.metric], st.t, [c.tmin, c.tmax], p.t_contact, css(f.c), f.d, st.metric === "lean" ? TH.lean[p.pressure === "high_pressure" || p.pressure === "very_high_pressure" ? "hp" : "other"] : null);
+  $("sparkCap").textContent = `${f.name} over the clip. Solid line: possession start; dotted: estimated contact${st.metric === "lean" ? "; band: middle third" : ""}.`;
+}
+function spark(cv, T, V, t, [t0, t1], tc, col, dec, band) {
+  const [g, W, H] = fit(cv); g.clearRect(0, 0, W, H);
+  let lo = Infinity, hi = -Infinity; for (const v of V) if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  if (band) { lo = Math.min(lo, band[0]); hi = Math.max(hi, band[1]); }
+  if (!isFinite(lo)) return; const pad = (hi - lo) * 0.12 || 1; lo -= pad; hi += pad;
+  const X = (x) => 26 + (x - t0) / (t1 - t0) * (W - 30), Y = (y) => H - 4 - (y - lo) / (hi - lo) * (H - 8);
+  if (band) { g.fillStyle = css("--bar"); g.fillRect(26, Y(band[1]), W - 30, Y(band[0]) - Y(band[1])); }
+  g.strokeStyle = css("--muted"); g.lineWidth = 1; line(g, [X(0), 0], [X(0), H]);
+  if (tc !== null && tc !== undefined) { g.setLineDash([2, 3]); line(g, [X(tc), 0], [X(tc), H]); g.setLineDash([]); }
+  g.strokeStyle = col; g.lineWidth = 2; path(g, T.map((x, i) => V[i] === null ? null : [X(x), Y(V[i])]));
+  g.strokeStyle = css("--ink"); g.lineWidth = 1.5; line(g, [X(t), 0], [X(t), H]);
+  g.fillStyle = css("--muted"); g.font = "10px Arial, sans-serif"; g.fillText(hi.toFixed(dec), 0, 10); g.fillText(lo.toFixed(dec), 0, H - 3);
+}
+function quality(c, p) {
+  const bits = [];
+  bits.push(c.t_contact !== null ? `Estimated contact at ${sgn(c.t_contact, 2)} s, ball ${fmt(c.contact_dist, 2)} m from the feet.` : "No contact found: the ball never comes close to the feet around the start.");
+  bits.push(`Ball detected on ${pct(c.ball_detected)} of the frames around the contact.`);
+  bits.push(`Body measured on ${pct(p.cov ?? 0)} of the frames around the start.`);
+  if (c.suspect_frames) bits.push(`${c.suspect_frames} frame${c.suspect_frames > 1 ? "s" : ""} with a trunk jump over 15° before smoothing: read with care.`);
+  $("quality").innerHTML = "<b>Data quality.</b> " + bits.join(" ");
 }
 
-// ---------- metric curves ----------
-function spark(canvas, series, t, range, dec, contacts, thresh) {
-  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
-  if (canvas.width !== Math.round(W * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-  const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-  const [t0, t1] = range; let lo = Infinity, hi = -Infinity;
-  for (const s of series) for (const v of s.v) if (v !== null) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-  if (thresh !== undefined) { lo = Math.min(lo, thresh); hi = Math.max(hi, thresh); }
-  if (!isFinite(lo)) return; const pad = (hi - lo) * 0.1 || 1; lo -= pad; hi += pad;
-  const X = (x) => 4 + (x - t0) / (t1 - t0) * (W - 8), Y = (y) => H - 4 - (y - lo) / (hi - lo) * (H - 8);
-  g.strokeStyle = css("--line"); g.lineWidth = 1; g.beginPath(); g.moveTo(X(0), 0); g.lineTo(X(0), H); g.stroke();
-  if (thresh !== undefined) { g.strokeStyle = css("--trunk"); g.setLineDash([2, 3]); g.beginPath(); g.moveTo(0, Y(thresh)); g.lineTo(W, Y(thresh)); g.stroke(); g.setLineDash([]); }
-  for (const ct of contacts || []) if (ct !== null) { g.strokeStyle = css("--muted"); g.setLineDash([2, 3]); g.beginPath(); g.moveTo(X(ct), 0); g.lineTo(X(ct), H); g.stroke(); g.setLineDash([]); }
-  for (const s of series) {
-    g.strokeStyle = s.col; g.lineWidth = 2; g.setLineDash(s.dash ? [4, 3] : []); g.beginPath(); let pen = false;
-    s.t.forEach((x, i) => { const v = s.v[i]; if (v === null || x < t0 || x > t1) { pen = false; return; }
-      if (!pen) { g.moveTo(X(x), Y(v)); pen = true; } else g.lineTo(X(x), Y(v)); });
-    g.stroke(); g.setLineDash([]);
-  }
-  g.strokeStyle = css("--ink"); g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(t), 0); g.lineTo(X(t), H); g.stroke();
-  g.fillStyle = css("--muted"); g.font = "10px system-ui"; g.fillText(hi.toFixed(dec), 6, 11); g.fillText(lo.toFixed(dec), 6, H - 6);
+// ------------------------------------------------------------------ player navigation
+async function openAt(list, i) {
+  st.list = list; st.i = i; const id = list[i], p = BYID[id];
+  $("pos").textContent = `${i + 1} of ${list.length}`;
+  $("prev").disabled = i === 0; $("next").disabled = i === list.length - 1;
+  $("ttl").textContent = `${p.player} (${p.team}), ${p.clock} ${p.period === 1 ? "first" : "second"} half`;
+  $("sub").innerHTML = `${p.fixture}. ${cap(PRESS[p.pressure] || "pressure unknown")}, ${START[p.start] || p.start}, then ${outcomeText(p).replace(/^Ball (kept|lost): /, "")}.
+    <span class="${p.kept ? "kept" : "lost"}">${p.kept ? "Ball kept" : "Ball lost"}</span>, the context expected ${p.exp === null ? "n/a" : pct(p.exp)}.
+`;
+  location.hash = `#/p/${id}`;
+  document.querySelectorAll(".plist button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  $("loadmsg").hidden = false;
+  const c = await loadClip(id); if (st.list[st.i] !== id) return;
+  $("loadmsg").hidden = true; st.clip = c; st.user = false;
+  st.t = Math.max(c.tmin, Math.min(-0.5, c.tmax));
+  const R = (t) => ((t - c.tmin) / (c.tmax - c.tmin) * 100).toFixed(2) + "%";
+  $("marks").innerHTML = `<span style="left:${R(0)}">start</span>` + (c.t_contact !== null && Math.abs(c.t_contact) > 0.25 ? `<span style="left:${R(c.t_contact)}">contact</span>` : "") +
+    ((p.dur || 0) <= c.tmax && p.dur > 0.4 ? `<span style="left:${R(p.dur)}">end</span>` : "");
+  quality(c, p); render();
 }
-function smooth(v) { return v.map((_, i) => { let s = 0, n = 0; for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < v.length && v[k] !== null) { s += v[k]; n++; } return n ? s / n : null; }); }
-
-// ---------- interface ----------
-const OUT = { possession_loss: "dispossessed", pass: "pass", shot: "shot", clearance: "clearance", foul_suffered: "foul won" };
-const PR = { high_pressure: "high", very_high_pressure: "very high", medium_pressure: "medium", low_pressure: "low", no_pressure: "none" };
-const fmt = (v, d = 1) => v === null || v === undefined || Number.isNaN(v) ? "–" : v.toFixed(d);
-function outcomeText(m) { let s = OUT[m.end_type] || m.end_type; if (m.end_type === "pass" && m.pass_outcome) s += m.pass_outcome === "successful" ? " completed" : " failed";
-  if (m.pass_direction) s += ` (${{ forward: "forward", backward: "backward", sideway_left: "sideways", sideway_right: "sideways" }[m.pass_direction] || m.pass_direction})`;
-  return (m.retained ? "Ball kept · " : "Ball lost · ") + s; }
-function buildList() {
-  const groups = {}; DATA.cases.forEach((c, i) => (groups[c.meta.group] ||= []).push(i));
-  const L = $("list"); L.innerHTML = "";
-  for (const [gname, idxs] of Object.entries(groups)) {
-    const sec = document.createElement("div"); sec.className = "group"; sec.innerHTML = `<h2>${gname}</h2>`;
-    for (const i of idxs) {
-      const m = DATA.cases[i].meta; const b = document.createElement("button"); b.className = "case"; b.dataset.i = i;
-      const val = m.group.startsWith("1") ? `${fmt(m.trunk_lean)}°` : m.group.startsWith("2") ? `${fmt(m.arm_span, 2)}` : m.group.startsWith("4") ? `${fmt(m.orient_goal, 0)}°` : "";
-      b.innerHTML = `<span class="dot" style="background:${m.retained ? "var(--blue)" : "var(--orange)"}"></span>
-        <span><div class="t1">${m.label}</div><div class="t2">${m.player} · ${m.team}${val ? " · " + val : ""}</div></span>
-        <span><span class="mark" data-mark="${m.id}"></span> <span class="bbtn" data-b="${i}">B</span></span>`;
-      b.addEventListener("click", (e) => { state.prof = null; document.querySelectorAll(".prof").forEach(el => el.classList.remove("on"));
-        if (e.target.dataset.b !== undefined) { state.b = +e.target.dataset.b; } else { state.a = i; } select(); });
-      sec.appendChild(b);
-    }
-    L.appendChild(sec);
-  }
-}
-function facts(m) {
-  return `<span class="chip ${m.retained ? "okc" : "badc"}">outcome <b>${m.retained ? "kept" : "lost"}</b> · ${outcomeText(m).split(" · ")[1]}</span>
-    <span class="chip">expected retention (context) <b>${Math.round(m.expected * 100)}%</b></span>
-    <span class="chip">pressure <b>${PR[m.pressure] || m.pressure}</b></span>
-    <span class="chip">duration <b>${fmt(m.dur)} s</b></span>
-    ${m.t_contact !== null ? `<span class="chip ${m.contact_dist > 1 ? "badc" : ""}">estimated contact <b>${m.t_contact >= 0 ? "+" : ""}${fmt(m.t_contact, 2)} s</b> · ball closest to the feet <b>${fmt(m.contact_dist, 2)} m</b></span>` : ""}
-    ${m.ball_detected !== undefined && m.ball_detected < 1 ? `<span class="chip ${m.ball_detected < 0.5 ? "badc" : ""}">ball detected around contact <b>${Math.round(m.ball_detected * 100)}%</b></span>` : ""}
-    ${m.suspect_frames ? `<span class="chip ${m.suspect_frames > 3 ? "badc" : ""}">suspect frames <b>${m.suspect_frames}</b> (trunk jump &gt; 15°, before smoothing)</span>` : ""}
-    <span class="chip">match ${m.match} · ${m.event}</span>`;
-}
-function select() {
-  const A = DATA.cases[state.a].meta;
-  $("title").textContent = `${A.label} · ${A.player} (${A.team})`;
-  $("why").textContent = A.why + ". Picked automatically from the data, to check by eye.";
-  $("facts").innerHTML = facts(A);
-  $("lA").innerHTML = `<b>A</b> · ${A.label} · ${A.player}`;
-  const showB = state.compare && state.b !== null;
-  $("vB").style.display = showB ? "" : "none";
-  if (showB) { const B = DATA.cases[state.b].meta; $("lB").innerHTML = `<b>B</b> · ${B.label} · ${B.player} · ${B.retained ? "kept" : "lost"}`; }
-  document.querySelectorAll(".case").forEach(el => { el.classList.toggle("a", +el.dataset.i === state.a); el.classList.toggle("b", showB && +el.dataset.i === state.b); });
-  const r = range(); $("tmin").textContent = fmt(r[0]) + " s"; $("tmax").textContent = "+" + fmt(r[1]) + " s";
-  state.t = Math.max(r[0], Math.min(state.t, r[1]));
-  state.userOrbit = false;
-  loadAnnot(); render();
-}
-function range() { if (state.prof !== null) return [PROF.t[0], PROF.t[PROF.t.length - 1]]; const A = DATA.cases[state.a]; let lo = A.tmin, hi = A.tmax;
-  if (state.compare && state.b !== null) { const B = DATA.cases[state.b]; lo = Math.min(lo, B.tmin); hi = Math.max(hi, B.tmax); } return [lo, hi]; }
-const M2 = { hip: ["Hips to opponent goal", 0, "°"], span: ["Arm span", 2, ""], head: ["Head angle to the ball", 0, "°"], pdist: ["Distance to the presser", 1, " m"] };
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+function step(d) { const j = st.i + d; if (j >= 0 && j < st.list.length) openAt(st.list, j); }
 function render() {
-  if (!DATA) return;
-  if (state.prof !== null) { renderProfile(); return; }
-  const A = DATA.cases[state.a]; draw($("cA"), A, $("hA"), $("oA"));
-  const showB = state.compare && state.b !== null; if (showB) draw($("cB"), DATA.cases[state.b], $("hB"), $("oB"));
-  const r = range(); $("slider").value = Math.round((state.t - r[0]) / (r[1] - r[0]) * 1000);
-  $("time").textContent = `t = ${state.t >= 0 ? "+" : ""}${fmt(state.t, 2)} s`;
-  const [, d2, u2] = M2[state.m2];
-  $("mLean").textContent = `${fmt(seriesAt(A, "lean", state.t), 0)}°`; $("m2").textContent = `${fmt(seriesAt(A, state.m2, state.t), d2)}${u2}`;
-  const ser = (c, key, col, dash) => ({ t: c.S.t, v: smooth(c.S[key]), col, dash });
-  const L = [ser(A, "lean", css("--blue-dark"))], S = [ser(A, state.m2, css("--blue-dark"))];
-  if (showB) { const B = DATA.cases[state.b]; L.push(ser(B, "lean", css("--orange"), true)); S.push(ser(B, state.m2, css("--orange"), true)); }
-  const cts = [A.meta.t_contact].concat(showB ? [DATA.cases[state.b].meta.t_contact] : []);
-  spark($("gLean"), L, state.t, r, 0, cts, ENGAGED); spark($("g2"), S, state.t, r, d2, cts);
+  if (st.mode === "player" && st.clip) {
+    draw(); panel();
+    const c = st.clip; $("slider").value = Math.round((st.t - c.tmin) / (c.tmax - c.tmin) * 1000);
+    $("clock").textContent = `${st.t >= 0 ? "+" : ""}${st.t.toFixed(2)} s`;
+  }
 }
 
-function renderProfile() {
-  drawProfile($("cA"), $("hA")); $("oA").style.display = "none";
-  const md = PROF.modes[state.prof], r = [PROF.t[0], PROF.t[PROF.t.length - 1]];
-  $("slider").value = Math.round((state.t - r[0]) / (r[1] - r[0]) * 1000);
-  $("time").textContent = `t = ${state.t >= 0 ? "+" : ""}${fmt(state.t, 2)} s`;
-  const L = md.groups.map((gr, gi) => ({ t: PROF.t, v: gr.lean, col: gi === 0 ? css("--orange") : css("--blue-dark"), dash: gi === 0 }));
-  spark($("gLean"), L, state.t, r, 0, [], ENGAGED); $("mLean").textContent = "";
-  const c2 = $("g2").getContext("2d"); c2.clearRect(0, 0, $("g2").width, $("g2").height); $("m2").textContent = "";
+// ------------------------------------------------------------------ explorer
+function buildExplorer() {
+  const matches = [...new Map(POSS.map(p => [p.match, p.fixture])).entries()];
+  $("fMatch").innerHTML = `<option value="">Both</option>` + matches.map(([m, f]) => `<option value="${m}">${f}</option>`).join("");
+  const teams = [...new Set(POSS.map(p => p.team))].sort();
+  $("fTeam").innerHTML = `<option value="">All</option>` + teams.map(t => `<option>${t}</option>`).join("");
+  for (const id of ["fMatch", "fTeam", "fPress", "fOut", "fStart", "fEnd", "fSort", "fGood"]) $(id).addEventListener("change", filterList);
+  filterList();
 }
-function selectProfile(k) {
-  state.prof = k; state.compare = false; document.body.classList.remove("compare"); $("cmp").classList.remove("on"); $("vB").style.display = "none";
-  const md = PROF.modes[k];
-  $("title").textContent = `Average profile · ${md.title}`;
-  $("why").textContent = (md.frame === "body" ? "Mean skeleton of each group in the carrier's body frame (hips facing right, feet on the ground, sideways leans folded to one side), " :
-    "Mean skeleton of each group oriented to the attack (opponent goal to the right), ") + "aligned on the possession start (t = 0, where the factors are measured). Raw averages: the context expectation of each group is shown next to its rate.";
-  $("facts").innerHTML = md.groups.map((gr, gi) => `<span class="chip"><b style="color:var(${gi === 0 ? "--orange" : "--blue-dark"})">${gr.label}</b> · ${gr.n} possessions · ${Math.round(gr.rate * 100)}% ${gr.rate_word} · context expects ${Math.round(gr.expected * 100)}%</span>`).join("");
-  $("lA").innerHTML = `<b>Profiles</b> · ${md.title}`;
-  document.querySelectorAll(".case").forEach(el => el.classList.remove("a", "b"));
-  document.querySelectorAll(".prof").forEach(el => el.classList.toggle("on", +el.dataset.k === k));
-  $("tmin").textContent = fmt(PROF.t[0]) + " s"; $("tmax").textContent = "+" + fmt(PROF.t[PROF.t.length - 1]) + " s";
-  state.t = Math.max(PROF.t[0], Math.min(state.t, PROF.t[PROF.t.length - 1])); state.userOrbit = false; render();
-}
-function buildProfiles() {
-  $("profiles").style.display = ""; const L = $("plist"); L.innerHTML = "";
-  PROF.modes.forEach((md, k) => { const b = document.createElement("button"); b.className = "prof"; b.dataset.k = k;
-    b.innerHTML = `${md.title}<span>${md.groups.map(g => `${g.label.split(" (")[0]}: ${Math.round(g.rate * 100)}% ${g.rate_word}`).join(" · ")}</span>`;
-    b.addEventListener("click", () => selectProfile(k)); L.appendChild(b); });
+function filterList() {
+  const v = (id) => $(id).value, F = POSS.filter(p => (!v("fMatch") || p.match === +v("fMatch")) && (!v("fTeam") || p.team === v("fTeam"))
+    && (!v("fPress") || (v("fPress") === "hp" ? ["high_pressure", "very_high_pressure"].includes(p.pressure) : p.pressure === v("fPress")))
+    && (!v("fOut") || p.kept === +v("fOut")) && (!v("fStart") || (v("fStart") === "other" ? !["pass_reception", "recovery", "pass_interception"].includes(p.start) : p.start === v("fStart")))
+    && (!v("fEnd") || p.end === v("fEnd")) && (!$("fGood").checked || (p.cov ?? 0) >= 0.8));
+  const key = v("fSort");
+  if (key === "time") F.sort((a, b) => a.match - b.match || a.period - b.period || a.clock.localeCompare(b.clock));
+  else F.sort((a, b) => (b[key] ?? -1e9) - (a[key] ?? -1e9));
+  const SORT = { lean: ["trunk lean", "°", 0], hip: ["hips to goal", "°", 0], span: ["arm span", " × leg", 2], scans: ["scans", "", 0],
+    exp: ["expected", "", 0], dur: ["duration", " s", 1] }[key];
+  $("count").textContent = `${F.length} possession${F.length > 1 ? "s" : ""}` + (SORT ? `, by ${SORT[0]}${key === "exp" ? " retention" : key === "dur" ? "" : " at the start"}, highest first` : ", in match order");
+  const val = (p) => { const v = p[key]; if (!SORT) return ""; if (v === null || v === undefined) return "n/a";
+    return { lean: `trunk ${fmt(v)}°`, hip: `hips ${fmt(v)}°`, span: `arms ${fmt(v, 2)}`, scans: `${v} scan${v === 1 ? "" : "s"}`, exp: `${pct(v)} exp.`, dur: `${fmt(v, 1)} s` }[key]; };
+  $("plist").innerHTML = F.map(p => `<button data-id="${p.id}"><span class="clk">${p.clock}<br>${p.period === 1 ? "1st" : "2nd"} half</span>
+    <span><div class="who">${p.player} <span class="small">${p.team}</span></div><div class="what">${cap(PRESS[p.pressure] || "pressure unknown")}, ${END[p.end] || p.end}${p.end === "pass" && p.pass ? (p.pass === "successful" ? " completed" : " failed") : ""}</div></span>
+    <span class="val"><span class="${p.kept ? "kept" : "lost"}">${p.kept ? "Kept" : "Lost"}</span><br>${val(p)}</span></button>`).join("");
+  const ids = F.map(p => p.id);
+  document.querySelectorAll(".plist button").forEach((b, i) => b.addEventListener("click", () => openAt(ids, i)));
 }
 
-// ---------- annotations (this browser only) ----------
-const KEY = "ac2-viewer-annotations";
-function annots() { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } }
-function saveAnnots(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch {} }
-function loadAnnot() { const a = annots()[DATA.cases[state.a].meta.id] || {};
-  document.querySelectorAll("#annBtns button").forEach(b => b.classList.toggle("sel", b.dataset.v === a.v)); $("note").value = a.note || ""; marks(); }
-function marks() { const a = annots(); document.querySelectorAll("[data-mark]").forEach(el => { const v = (a[el.dataset.mark] || {}).v; el.textContent = v === "ok" ? "✓" : v === "no" ? "✗" : v === "doubt" ? "?" : ""; }); }
-document.querySelectorAll("#annBtns button").forEach(b => b.addEventListener("click", () => {
-  const a = annots(), id = DATA.cases[state.a].meta.id; a[id] = { ...(a[id] || {}), v: b.dataset.v }; saveAnnots(a); loadAnnot(); }));
-$("note").addEventListener("input", () => { const a = annots(), id = DATA.cases[state.a].meta.id; a[id] = { ...(a[id] || {}), note: $("note").value }; saveAnnots(a); });
-$("copy").addEventListener("click", async () => {
-  const a = annots(); const lines = ["| Possession | Lead | Outcome | Verdict | Note |", "|---|---|---|---|---|"];
-  for (const c of DATA.cases) { const m = c.meta, x = a[m.id]; if (!x) continue;
-    lines.push(`| ${m.match} ${m.event} · ${m.player} | ${m.label} | ${m.retained ? "kept" : "lost"} | ${{ ok: "visible", no: "not visible", doubt: "unclear" }[x.v] || ""} | ${(x.note || "").replace(/\|/g, "/")} |`); }
-  try { await navigator.clipboard.writeText(lines.join("\n")); $("copied").textContent = "Copied (Markdown table)."; }
-  catch { $("copied").textContent = "Copy blocked by the browser."; }
-});
-
-// ---------- controls ----------
+// ------------------------------------------------------------------ controls
+$("prev").addEventListener("click", () => step(-1)); $("next").addEventListener("click", () => step(1));
+$("aboutBtn").addEventListener("click", () => $("about").hidden = false);
+$("aboutClose").addEventListener("click", () => $("about").hidden = true);
+$("about").addEventListener("click", e => { if (e.target.id === "about") $("about").hidden = true; });
+function togglePlay() { st.playing = !st.playing; $("play").textContent = st.playing ? "Pause" : "Play"; }
 $("play").addEventListener("click", togglePlay);
-function togglePlay() { state.playing = !state.playing; $("play").textContent = state.playing ? "❚❚ Pause" : "▶ Play"; if (state.playing) last = performance.now(); }
-$("speed").addEventListener("change", e => state.speed = +e.target.value);
-$("slider").addEventListener("input", e => { const r = range(); state.t = r[0] + (r[1] - r[0]) * e.target.value / 1000; render(); });
-$("to0").addEventListener("click", () => { state.t = 0; render(); });
-$("toC").addEventListener("click", () => { state.t = state.prof === null ? DATA.cases[state.a].meta.t_contact || 0 : 0; render(); });
-$("cam").addEventListener("change", e => { state.cam = e.target.value; state.userOrbit = false; render(); });
-$("m2sel").addEventListener("change", e => { state.m2 = e.target.value; render(); });
-$("follow").addEventListener("click", () => { state.follow = !state.follow; $("follow").classList.toggle("on", state.follow); render(); });
-$("cmp").addEventListener("click", () => { state.compare = !state.compare; $("cmp").classList.toggle("on", state.compare);
-  document.body.classList.toggle("compare", state.compare); if (state.compare && state.b === null) state.b = pairOf(state.a); select(); });
-document.querySelectorAll("#layers input").forEach(i => i.addEventListener("change", () => { state.layers[i.dataset.l] = i.checked; render(); }));
-function pairOf(i) { const g = DATA.cases[i].meta.group, r = DATA.cases[i].meta.retained; const j = DATA.cases.findIndex(c => c.meta.group === g && c.meta.retained !== r); return j >= 0 ? j : (i + 1) % DATA.cases.length; }
-document.addEventListener("keydown", e => { if (e.target.tagName === "TEXTAREA") return;
+$("speed").addEventListener("change", e => st.speed = +e.target.value);
+$("slider").addEventListener("input", e => { const c = st.clip; if (!c) return; st.t = c.tmin + (c.tmax - c.tmin) * e.target.value / 1000; render(); });
+$("cam").addEventListener("change", e => { st.cam = e.target.value; st.user = false; render(); });
+$("follow").addEventListener("click", () => { st.follow = !st.follow; $("follow").classList.toggle("on", st.follow); render(); });
+document.addEventListener("keydown", e => {
+  if (["TEXTAREA", "SELECT", "INPUT"].includes(e.target.tagName) && e.target.type !== "range" && e.target.type !== "checkbox") return;
+  if (st.mode !== "player" || !st.clip) return; const c = st.clip;
   if (e.code === "Space") { e.preventDefault(); togglePlay(); }
-  if (e.key === "ArrowRight") { state.t = Math.min(range()[1], state.t + 0.04); render(); }
-  if (e.key === "ArrowLeft") { state.t = Math.max(range()[0], state.t - 0.04); render(); }
-  if (e.key === "0") { state.t = 0; render(); }
-  if ((e.key === "c" || e.key === "C") && state.prof === null) { state.t = DATA.cases[state.a].meta.t_contact || 0; render(); } });
-for (const id of ["cA", "cB"]) {
-  const cv = $(id); let drag = null;
+  else if (e.key === "ArrowRight") { e.preventDefault(); st.t = Math.min(c.tmax, st.t + 0.04); render(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); st.t = Math.max(c.tmin, st.t - 0.04); render(); }
+  else if (e.key === "ArrowDown") { e.preventDefault(); step(1); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+  else if (e.key === "0") { st.t = 0; render(); }
+  else if (e.key === "c" || e.key === "C") { if (c.t_contact !== null) { st.t = c.t_contact; render(); } }
+});
+{ const cv = $("cv"); let drag = null;
   cv.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener("pointermove", e => { if (!drag) return; state.userOrbit = true;
-    state.yaw -= (e.clientX - drag[0]) * 0.008; state.pitch = Math.max(2 * DEG, Math.min(89 * DEG, state.pitch + (e.clientY - drag[1]) * 0.006));
-    drag = [e.clientX, e.clientY]; render(); });
+  cv.addEventListener("pointermove", e => { if (!drag) return; st.user = true; st.yaw -= (e.clientX - drag[0]) * 0.008;
+    st.pitch = Math.max(2 * DEG, Math.min(89 * DEG, st.pitch + (e.clientY - drag[1]) * 0.006)); drag = [e.clientX, e.clientY]; render(); });
   cv.addEventListener("pointerup", () => drag = null);
-  cv.addEventListener("wheel", e => { e.preventDefault(); state.userOrbit = true; state.dist = Math.max(3, Math.min(40, state.dist * (1 + Math.sign(e.deltaY) * 0.1))); render(); }, { passive: false });
-}
+  cv.addEventListener("wheel", e => { e.preventDefault(); st.user = true; st.dist = Math.max(2.5, Math.min(45, st.dist * (1 + Math.sign(e.deltaY) * 0.1))); render(); }, { passive: false }); }
 let last = performance.now();
 function loop(now) {
-  if (state.playing) { const dt = (now - last) / 1000; const r = range(); state.t += dt * state.speed; if (state.t > r[1]) state.t = r[0]; render(); }
-  last = now; requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (st.mode === "player" && st.playing && st.clip) { st.t += dt * st.speed; if (st.t > st.clip.tmax) st.t = st.clip.tmin; render(); }
+  requestAnimationFrame(loop);
 }
 window.addEventListener("resize", render);
 
-fetch("data/cases.json").then(r => r.json()).then(d => {
-  DATA = d; J = d.joints; J.forEach((n, i) => IDX[n] = i); d.cases.forEach(decode);
-  $("sub").textContent = `${d.cases.length} recorded possessions (A-League 2024/25, two body pose matches), picked from the data for each lead.`;
-  buildList(); $("loading").remove(); state.t = -1; select(); requestAnimationFrame(loop);
-  fetch("data/profiles.json").then(r => r.ok ? r.json() : null).then(p => { if (p) { PROF = p; buildProfiles(); } }).catch(() => {});
-}).catch(e => { $("loading").textContent = "Could not load the data: " + e.message; });
+// ------------------------------------------------------------------ start
+fetch("data/index.json").then(r => r.json()).then(ix => {
+  POSS = ix.possessions; POSS.forEach(p => BYID[p.id] = p);
+  const q = (arr, f) => { const s = arr.filter(v => v !== null).sort((a, b) => a - b); return s[Math.floor(f * (s.length - 1))]; };
+  const isHp = (p) => p.pressure === "high_pressure" || p.pressure === "very_high_pressure";
+  const lh = POSS.filter(isHp).map(p => p.lean), lo = POSS.filter(p => !isHp(p)).map(p => p.lean);
+  TH = { lean: { hp: [q(lh, 1 / 3), q(lh, 2 / 3)], other: [q(lo, 1 / 3), q(lo, 2 / 3)] }, span: [q(POSS.map(p => p.span), 1 / 3), q(POSS.map(p => p.span), 2 / 3)] };
+  const fx = [...new Set(POSS.map(p => p.fixture))];
+  $("src").textContent = `SkillCorner open data, A-League 2024/25: ${fx.join(", ")}. ${POSS.length} possessions.`;
+  buildFacs(); buildExplorer(); $("loading").remove();
+  const h = location.hash.split("/"), ids = [...document.querySelectorAll(".plist button")].map(b => b.dataset.id);
+  if (h[1] === "p" && BYID[h[2]]) openAt(ids.includes(h[2]) ? ids : [h[2]], Math.max(0, ids.indexOf(h[2])));
+  else if (ids.length) openAt(ids, 0);
+  requestAnimationFrame(loop);
+}).catch(e => { $("loading").textContent = "Could not load the data: " + e.message + ". Build it with: uv run python scripts/build_viewer.py"; });
 </script>
 </body>
 </html>
