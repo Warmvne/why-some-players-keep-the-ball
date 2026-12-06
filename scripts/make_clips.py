@@ -1,8 +1,13 @@
-"""Side-by-side replay clips of real possessions, from the viewer data (data/derived/viewer/data/cases.json).
+"""Side-by-side replay clips of real possessions, from the viewer clips (data/derived/viewer/data/clips/).
 
-    uv run python scripts/make_viewer.py                      (writes cases.json first)
+    uv run python scripts/build_viewer.py                     (exports the clips first)
     uv run python scripts/make_clips.py                       (trunk pair, MP4 + GIF)
     uv run python scripts/make_clips.py --left <id> --right <id> --signal lean --name my_clip
+
+The three pairs of the write-up:
+    uv run python scripts/make_clips.py
+    uv run python scripts/make_clips.py --left 1996435-8_455 --right 1996435-8_20 --signal orient --name hips_pair         --left-title "Hips closed: back pass" --right-title "Hips open: forward pass"
+    uv run python scripts/make_clips.py --left 1996435-8_8 --right 1925299-8_400 --signal span --name arms_pair         --left-title "Wide arms" --right-title "Arms close to the body"
 
 Each panel replays one possession around the estimated contact: carrier in blue, closest
 opponents in orange, teammates in grey, ball in black. Time runs at half speed and freezes
@@ -11,8 +16,6 @@ These are recorded possessions, not simulations. Output goes to data/derived/cli
 committed: it is rendered from SkillCorner data). Needs ffmpeg on the PATH for the MP4.
 """
 import argparse
-import base64
-import json
 import os
 
 import matplotlib
@@ -22,43 +25,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 
-BONES = [("neck", "nose"), ("neck", "lShoulder"), ("neck", "rShoulder"), ("lShoulder", "lElbow"), ("lElbow", "lWrist"),
-         ("rShoulder", "rElbow"), ("rElbow", "rWrist"), ("neck", "midHip"), ("midHip", "lHip"), ("midHip", "rHip"),
-         ("lShoulder", "lHip"), ("rShoulder", "rHip"), ("lHip", "lKnee"), ("lKnee", "lAnkle"), ("rHip", "rKnee"),
-         ("rKnee", "rAnkle"), ("lAnkle", "lBigToe"), ("rAnkle", "rBigToe")]
+from viewer_clips import BONES, IDX, VIEWER, carrier_measures, load_clip
+
 ROLE_COL = {0: "#2a78d6", 1: "#b4b2ac", 2: "#eb6834"}
 INK, INK2 = "#0b0b0b", "#52514e"
-SIGNALS = {"lean": ("Trunk lean (deg)", "lean"), "span": ("Arm span (/ leg length)", "span"),
-           "orient": ("Hips to opponent goal (deg)", "orient")}
+SIGNALS = {"lean": "Trunk lean (deg)", "span": "Arm span (/ leg length)", "orient": "Hips to opponent goal (deg)"}
 DEFAULT = {"left": "1925299-8_391", "right": "1925299-8_188",
            "left_title": "Upright trunk: ball lost", "right_title": "Engaged trunk: ball kept"}
-
-
-def decode(case, names):
-    raw = np.frombuffer(base64.b64decode(case["joints"]), dtype="<i2")
-    n, off, out = len(names) * 3, 0, []
-    for t, bx, by, bz, pls, *_ in case["frames"]:
-        players = []
-        for pid, role, has, x, y in pls:
-            jt = None
-            if has:
-                a = raw[off:off + n].astype(float); off += n
-                a[a == -32768] = np.nan
-                jt = (a / 100).reshape(-1, 3)
-            players.append((role, x / 100, y / 100, jt))
-        ball = None if bx is None else (bx / 100, by / 100, 0.11 if bz is None else bz / 100)
-        out.append((t, ball, players))
-    return out
-
-
-def trunk_lean(players, idx):
-    """Angle of the hip-to-neck segment with the vertical (deg), for the carrier."""
-    for role, _, _, jt in players:
-        if role == 0 and jt is not None:
-            v = jt[idx["neck"]] - jt[idx["midHip"]]
-            if np.isfinite(v).all():
-                return float(np.degrees(np.arctan2(np.hypot(v[0], v[1]), v[2])))
-    return np.nan
 
 
 def side_azimuth(frames, idx):
@@ -75,7 +48,7 @@ def side_azimuth(frames, idx):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cases", default="data/derived/viewer/data/cases.json")
+    ap.add_argument("--viewer", default=VIEWER)
     ap.add_argument("--left", default=DEFAULT["left"]); ap.add_argument("--right", default=DEFAULT["right"])
     ap.add_argument("--left-title", default=DEFAULT["left_title"]); ap.add_argument("--right-title", default=DEFAULT["right_title"])
     ap.add_argument("--signal", default="lean", choices=SIGNALS)
@@ -85,20 +58,15 @@ def main():
     ap.add_argument("--out", default="data/derived/clips"); ap.add_argument("--name", default="trunk_pair")
     a = ap.parse_args()
 
-    data = json.load(open(a.cases, encoding="utf-8"))
-    names = data["joints"]; idx = {n: k for k, n in enumerate(names)}
-    by_id = {c["meta"]["id"]: c for c in data["cases"]}
+    idx = IDX
     panels = []
     for cid, title in [(a.left, a.left_title), (a.right, a.right_title)]:
-        c = by_id[cid]; m = c["meta"]
+        m, frames = load_clip(cid, a.viewer)
         t_c = m["t_contact"] if m["t_contact"] is not None else 0.0
-        fr = [(t - t_c, ball, pls, t_c) for t, ball, pls in decode(c, names)]
+        fr = [(t - t_c, ball, pls, t_c) for t, ball, pls in frames]
         fr = [f for f in fr if -a.before <= f[0] <= a.after]
-        if a.signal == "lean":     # read from the drawn (smoothed) skeleton, so picture, curve and number agree
-            sig_t = np.array([f[0] for f in fr]); sig_v = np.array([trunk_lean(f[2], idx) for f in fr])
-        else:
-            sig_t = np.array(c["metrics"]["t"], float) - t_c
-            sig_v = np.array([np.nan if v is None else v for v in c["metrics"][SIGNALS[a.signal][1]]], float)
+        # read from the drawn (smoothed) skeleton, so picture, curve and number agree
+        sig_t = np.array([f[0] for f in fr]); sig_v = np.array([carrier_measures(f[2]).get(a.signal, np.nan) for f in fr])
         near = np.abs(sig_t) <= 0.08
         at_contact = np.nanmean(sig_v[near]) if near.any() else np.nan
         panels.append(dict(meta=m, title=title, at_contact=at_contact, frames=fr, azim=side_azimuth(fr, idx), sig_t=sig_t, sig_v=sig_v))
@@ -126,7 +94,7 @@ def main():
         for s in ("top", "right"):
             ax.spines[s].set_visible(False)
         markers.append(ax.plot([], [], "o", color="#2a78d6", ms=6)[0])
-    axsig[0].set_ylabel(SIGNALS[a.signal][0], fontsize=8, color=INK2)
+    axsig[0].set_ylabel(SIGNALS[a.signal], fontsize=8, color=INK2)
     axsig[1].set_yticklabels([])
 
     def draw(i):
@@ -164,8 +132,8 @@ def main():
             ax.set_title(p["title"], fontsize=11, color=INK, pad=-4)
             m = p["meta"]
             val = f"{p['at_contact']:.2f}" if a.signal == "span" else f"{p['at_contact']:.0f}"
-            ax.text2D(0.02, 0.02, f"{m['pressure'].replace('_', ' ')}  |  expected retention {m['expected'] * 100:.0f}%  |  "
-                      f"{SIGNALS[a.signal][0].split(' (')[0].lower()} at contact {val}",
+            ax.text2D(0.02, 0.02, f"{m['pressure'].replace('_', ' ')}  |  expected retention {m['exp'] * 100:.0f}%  |  "
+                      f"{SIGNALS[a.signal].split(' (')[0].lower()} at contact {val}",
                       transform=ax.transAxes, fontsize=7.5, color=INK2)
             k = np.nanargmin(np.abs(p["sig_t"] - t))
             mk.set_data([p["sig_t"][k]], [p["sig_v"][k]])

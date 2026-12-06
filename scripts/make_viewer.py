@@ -17,9 +17,7 @@ import pandas as pd
 from scipy.signal import medfilt, savgol_filter
 
 from pose_explore import load_match, iter_pose_records
-
-J = ["nose", "lEye", "rEye", "lEar", "rEar", "neck", "lShoulder", "rShoulder", "lElbow", "rElbow", "lWrist", "rWrist",
-     "midHip", "lHip", "rHip", "lKnee", "rKnee", "lAnkle", "rAnkle", "lHeel", "rHeel", "lBigToe", "rBigToe"]
+from viewer_clips import J                       # joint order of the clips, shared with their readers
 FEET = [J.index(n) for n in ["lAnkle", "rAnkle", "lHeel", "rHeel", "lBigToe", "rBigToe"]]
 RADIUS = 9.0                   # players kept around the carrier (m)
 BEFORE, AFTER = 30, 15         # clip margins, in event frames (10 fps): 3 s before the start, 1.5 s after the end

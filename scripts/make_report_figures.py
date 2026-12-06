@@ -1,14 +1,12 @@
-"""Figures of the write-up, from the open data, the pose extraction and the viewer cases.
+"""Figures of the write-up, from the open data, the pose extraction and the viewer clips.
 
-    uv run python scripts/make_report_figures.py         (after run_extraction.py and make_viewer.py)
+    uv run python scripts/make_report_figures.py         (after run_extraction.py and build_viewer.py)
 
 Writes PNG files to data/derived/report/ (never committed: they are drawn from SkillCorner data).
 """
 from __future__ import annotations
 
 import argparse
-import base64
-import json
 import os
 
 import matplotlib
@@ -23,6 +21,7 @@ from matplotlib.patches import Arc, FancyArrowPatch, Rectangle
 from scipy.special import expit
 
 from analytics_cup import analysis as an
+from viewer_clips import BONES, IDX, VIEWER, load_clip
 
 INK, INK2, GRID = "#16181d", "#5c5f66", "#e6e4de"
 BLUE, ORANGE, GREEN, GREY, PURPLE = "#2a78d6", "#eb6834", "#2e9e6a", "#b4b2ac", "#7a5195"
@@ -30,13 +29,9 @@ PITCH, LINE = "#f3f6f0", "#c9d2c3"
 plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10, "axes.spines.top": False, "axes.spines.right": False,
                      "axes.edgecolor": "#c9c8c3", "axes.labelcolor": INK2, "xtick.color": INK2, "ytick.color": INK2,
                      "axes.titlesize": 12, "axes.titleweight": "bold", "axes.titlelocation": "left"})
-# Typical cases of the viewer (close expected retention, ball within 0.3 m of the feet at contact, few suspect frames)
+# Typical possessions of the viewer (close expected retention, ball within 0.3 m of the feet at contact, few suspect frames)
 PAIRS = {"trunk": ("1925299-8_391", "1925299-8_188"), "hips": ("1996435-8_20", "1996435-8_455"),
          "arms": ("1996435-8_8", "1925299-8_400")}
-BONES = [("neck", "nose"), ("neck", "lShoulder"), ("neck", "rShoulder"), ("lShoulder", "lElbow"), ("lElbow", "lWrist"),
-         ("rShoulder", "rElbow"), ("rElbow", "rWrist"), ("neck", "midHip"), ("midHip", "lHip"), ("midHip", "rHip"),
-         ("lShoulder", "lHip"), ("rShoulder", "rHip"), ("lHip", "lKnee"), ("lKnee", "lAnkle"), ("rHip", "rKnee"),
-         ("rKnee", "rAnkle"), ("lAnkle", "lBigToe"), ("rAnkle", "rBigToe")]
 
 
 def pitch(ax, half=False):
@@ -171,29 +166,14 @@ def fig_hips_passes(pose, out):
     fig.savefig(os.path.join(out, "f5_hips_passes.png"), dpi=170, bbox_inches="tight"); plt.close(fig)
 
 
-def _decode(case, names):
-    raw = np.frombuffer(base64.b64decode(case["joints"]), dtype="<i2")
-    n, off, out = len(names) * 3, 0, []
-    for t, bx, by, bz, pls, *_ in case["frames"]:
-        players = []
-        for pid, role, has, x, y in pls:
-            jt = None
-            if has:
-                a = raw[off:off + n].astype(float); off += n; a[a == -32768] = np.nan; jt = (a / 100).reshape(-1, 3)
-            players.append((role, x / 100, y / 100, jt))
-        out.append((t, None if bx is None else (bx / 100, by / 100, (bz or 11) / 100), players))
-    return out
-
-
-def fig_skeletons(cases_path, out):
+def fig_skeletons(viewer, out):
     """Upright vs engaged trunk at contact, seen from the side; open vs closed hips, seen from above."""
-    data = json.load(open(cases_path, encoding="utf-8")); names = data["joints"]; idx = {n: k for k, n in enumerate(names)}
-    by = {c["meta"]["id"]: c for c in data["cases"]}
+    idx = IDX
 
     def at_contact(cid):
         """Frame within 0.12 s of the estimated contact whose trunk lean is closest to the mean over that window
         (a single frame can be a pose jump)."""
-        c = by[cid]; fr = _decode(c, names); t_c = c["meta"]["t_contact"] or 0
+        meta, fr = load_clip(cid, viewer); t_c = meta["t_contact"] or 0
 
         def lean(f):
             me = next((p[3] for p in f[2] if p[0] == 0 and p[3] is not None), None)
@@ -204,9 +184,9 @@ def fig_skeletons(cases_path, out):
 
         win = [f for f in fr if abs(f[0] - t_c) <= 0.12 and np.isfinite(lean(f))]
         if not win:
-            return c["meta"], min(fr, key=lambda f: abs(f[0] - t_c))
+            return meta, min(fr, key=lambda f: abs(f[0] - t_c))
         mean = np.mean([lean(f) for f in win])
-        return c["meta"], min(win, key=lambda f: abs(lean(f) - mean))
+        return meta, min(win, key=lambda f: abs(lean(f) - mean))
 
     def draw_side(ax, cid, title):
         m, (t, ball, pls) = at_contact(cid)
@@ -289,16 +269,16 @@ def fig_scans(pose_out, pose, out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="data/derived/report"); ap.add_argument("--cases", default="data/derived/viewer/data/cases.json")
+    ap.add_argument("--out", default="data/derived/report"); ap.add_argument("--viewer", default=VIEWER)
     ap.add_argument("--pose-out", default="data/derived")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     pose = an.load_pose_sample()
     fig_cies(a.out); fig_pitch_pressure(pose, a.out)
     res = fig_factors(pose, a.out)
     fig_dose(pose, a.out); fig_hips_passes(pose, a.out)
-    ids = fig_skeletons(a.cases, a.out); fig_scans(a.pose_out, pose, a.out)
+    ids = fig_skeletons(a.viewer, a.out); fig_scans(a.pose_out, pose, a.out)
     pd.DataFrame(res, columns=["factor", "points", "low", "high", "p", "outcome"]).to_csv(os.path.join(a.out, "factors_points.csv"), index=False)
-    print("figures ->", a.out, "| hips cases:", ids)
+    print("figures ->", a.out, "| hips possessions:", ids)
 
 
 if __name__ == "__main__":

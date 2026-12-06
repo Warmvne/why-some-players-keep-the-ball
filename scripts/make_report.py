@@ -1,7 +1,7 @@
 """Assemble the first draft of the write-up (HTML with videos, then PDF) from data/derived/report and data/derived/clips.
 
     uv run python scripts/make_report_figures.py
-    uv run python scripts/make_clips.py ...            (trunk_pair, hips_pair, arms_pair)
+    uv run python scripts/make_clips.py ...            (trunk_pair, hips_pair, arms_pair; after build_viewer.py)
     uv run python scripts/make_report.py               (needs Google Chrome for the PDF)
 
 Writes data/derived/report/draft.html and draft.pdf (never committed: they show SkillCorner data).
@@ -132,7 +132,7 @@ BODY = f"""
 uv run python scripts/download_data.py --no-tracking   # open data + body pose, streamed
 uv run python scripts/run_extraction.py                # pose signals per possession
 # then run submission.ipynb: the four factors, end to end
-uv run python scripts/make_viewer.py                   # 3D viewer of the cases</pre>
+uv run python scripts/build_viewer.py --serve         # 3D viewer of every possession</pre>
 <p class="note">Analysis code: <code>src/analytics_cup/analysis.py</code>. Detailed notebooks: <code>notebooks/</code>. Appendix of every signal: <code>docs/annexe_m4e.md</code>.</p>
 
 <h2>References</h2>
