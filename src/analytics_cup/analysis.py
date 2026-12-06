@@ -177,6 +177,41 @@ def dose_response(d: pd.DataFrame, signal: str, outcome: str = "retained") -> di
             "CI low": float(np.exp(ci[0])), "CI high": float(np.exp(ci[1])), "p": float(m.pvalues["x:plevel"])}
 
 
+def by_match(d: pd.DataFrame, signal: str, outcome: str = "retained") -> pd.DataFrame:
+    """The factor fitted on each pose match separately."""
+    return pd.DataFrame([{"match_id": m, **factor_effect(g, signal, outcome)} for m, g in d.groupby("match_id")])
+
+
+# Talent of CIES Monthly Report 93 and level of evidence of each factor (notebook 09, section 11)
+TALENT = {"Trunk lean under high pressure": "Technique", "Open hips (angle to goal)": "Orientation",
+          "Arm span": "Technique", "Scans (3 s before reception)": "Perception"}
+EVIDENCE = {"Trunk lean under high pressure": "Main lead, exploratory",
+            "Open hips (angle to goal)": "Solid association, not causal",
+            "Arm span": "Lead with a measurement caveat", "Scans (3 s before reception)": "Hypothesis"}
+
+
+def table1(pose: pd.DataFrame) -> pd.DataFrame:
+    """Table 1 of the write-up: the four factors by CIES talent, effect at equal context, robustness, evidence.
+
+    The hip angle is turned into an opening (a smaller angle to the goal = more open), so every effect reads in the
+    direction named in the factor column.
+    """
+    ft = factor_table(pose)
+    rows = []
+    for name, r in ft.iterrows():
+        orr, lo, hi, pts, sp = r["OR"], r["CI low"], r["CI high"], r["points per SD"], r["same player OR"]
+        loo = (r["one team out, min OR"], r["one team out, max OR"])
+        label = name
+        if name.startswith("Open hips"):
+            orr, lo, hi, pts, sp, loo, label = 1 / orr, 1 / hi, 1 / lo, -pts, 1 / sp, (1 / loo[1], 1 / loo[0]), "Hips open to goal"
+        rows.append({"Talent (CIES)": TALENT[name], "Factor": label,
+                     "Outcome": "forward pass" if r["outcome"] == "forward" else "ball kept", "n": int(r["n"]),
+                     "OR per SD [95% CI]": f"{orr:.2f} [{lo:.2f}; {hi:.2f}]", "Points per SD": f"{pts:+.1f}",
+                     "Same player OR": f"{sp:.2f}", "One team out": f"{loo[0]:.2f} to {loo[1]:.2f}",
+                     "Evidence": EVIDENCE[name]})
+    return pd.DataFrame(rows)
+
+
 def factor_table(pose: pd.DataFrame) -> pd.DataFrame:
     """The four factors with their effect, same-player check and one-team-out range."""
     rows = []

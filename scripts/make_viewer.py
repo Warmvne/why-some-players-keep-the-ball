@@ -10,13 +10,13 @@ oriented to the attack (+x = opponent goal). The pose files are read once per ma
 Writes data/derived/viewer/data/clips/<match>-<event>.json (never committed: the viewer holds SkillCorner data).
 Usually called by scripts/build_viewer.py.
 """
-import argparse, base64, glob, json, math, os
+import argparse, base64, json, math, os
 
 import numpy as np
 import pandas as pd
 from scipy.signal import medfilt, savgol_filter
 
-from pose_explore import load_match, iter_pose_records
+from analytics_cup.signals import find_pose_file, iter_pose_records, load_match
 from viewer_clips import J                       # joint order of the clips, shared with their readers
 FEET = [J.index(n) for n in ["lAnkle", "rAnkle", "lHeel", "rHeel", "lBigToe", "rBigToe"]]
 RADIUS = 9.0                   # players kept around the carrier (m)
@@ -43,14 +43,6 @@ def smooth(track):
 def trunk_angle(arr):
     v = arr[NECK] - arr[MIDHIP]
     return np.degrees(np.arctan2(np.hypot(v[0], v[1]), v[2]))
-
-
-def find_pose_file(pose_dir, m):
-    for pat in [f"*{m}*.jsonl.gz", f"*{m}*.jsonl.zip", f"*{m}*.zip", f"*{m}*.jsonl"]:
-        hits = glob.glob(os.path.join(pose_dir, "**", pat), recursive=True)
-        if hits:
-            return hits[0]
-    raise FileNotFoundError(m)
 
 
 def finish_clip(c, out_dir):

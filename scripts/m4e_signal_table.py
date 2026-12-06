@@ -18,7 +18,7 @@ from statsmodels.stats.multitest import multipletests
 from statsmodels.tools.sm_exceptions import PerfectSeparationError, PerfectSeparationWarning
 
 from analytics_cup.possessions import cies_retention, pass_forward
-from pose_explore import SIGNALS, deep_features, load_table
+from analytics_cup.signals import SIGNALS, deep_features, load_table
 
 ROOT = Path(__file__).resolve().parents[1]
 POSE_MATCHES = {1925299, 1996435}
