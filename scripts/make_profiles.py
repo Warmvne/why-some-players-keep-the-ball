@@ -110,7 +110,9 @@ def main(argv=None):
                        "span_t0": round(float(d.arm_span_t0.mean()), 2), **avg})
         out["modes"].append({"key": key, "title": title, "frame": frame, "view": view, "groups": gs})
         print(title, [(g["label"], g["n"], g["rate"], g["expected"], g["lean_t0"]) for g in gs])
-    json.dump(out, open(a.out, "w", encoding="utf-8"), separators=(",", ":"))
+    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)  # clean clone: the viewer folder does not exist yet
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(out, f, separators=(",", ":"))
     print("->", a.out)
 
 

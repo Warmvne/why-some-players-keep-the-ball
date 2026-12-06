@@ -3,14 +3,16 @@
 *Analytics Cup 2.0 (SkillCorner × PySport), Research track. Amine and Marwane.*
 
 <!-- FIRST DRAFT, structure only. Plan of the subject sheet (section 5): six sections, 1,000 words at most,
-     2 figures or tables in all (Table 1 and Figure 1). Each part carries, in brackets, who did the work
-     behind it (Responsable field of the Notion tasks) and writes it. Word budgets in comments. -->
+     2 figures or tables in all (Table 1 and Figure 1). Updated rules: written in our own words and aligned with
+     the 3-minute video, which follows the same order (what we did, why, how, implications and open-source
+     potential); reproduction in a clean environment documented. Each part carries, in brackets, who did the
+     work behind it (Responsable field of the Notion tasks) and writes it. Word budgets in comments. -->
 
-> 1-minute video: *YouTube link to come* [Marwane]
+> 3-minute video: *YouTube link to come* [Marwane]
 
 ## Introduction
 
-<!-- ~150 words. The CIES opens the introduction; exploratory framing stated. -->
+<!-- ~150 words. Video: what we did, why. The CIES opens the introduction; exploratory framing stated. -->
 
 ### CIES Monthly Report 93: context explains 38% [Marwane]
 
@@ -25,7 +27,7 @@
 
 ## Methods
 
-<!-- ~300 words -->
+<!-- ~300 words. Video: how we approached it. -->
 
 ### Speaking the CIES language: label, high pressure, context model [Marwane]
 
@@ -43,7 +45,7 @@
 
 ## Results
 
-<!-- ~250 words -->
+<!-- ~250 words. Video: how we solved it (the factors in the viewer, Table 1). -->
 
 ### Table 1: four body pose factors by CIES talent [Marwane]
 
@@ -74,7 +76,7 @@ The receiving-foot result was sensitive to the estimated point of contact and is
 
 ## Conclusion
 
-<!-- ~120 words -->
+<!-- ~120 words. Video: implications and open-source potential. -->
 
 ### For the coach and the recruiter [Amine] [Marwane]
 
@@ -84,6 +86,11 @@ The receiving-foot result was sensitive to the estimated point of contact and is
 ### Limits and next steps [Amine] [Marwane]
 
 <!-- 2 matches, exploratory, measurement (wrists, contact time); to confirm on more matches: scans and trunk. -->
+
+### Open-source potential [Amine]
+
+<!-- L1, V3. The analytics_cup package (SkillCorner body pose → 35 football signals, CIES-style context model,
+     tests on the official sample), the 3D viewer of every possession, MIT licence. -->
 
 ## How to run
 
@@ -96,6 +103,9 @@ The receiving-foot result was sensitive to the estimated point of contact and is
 3. `uv run --frozen python scripts/run_extraction.py` (pose signals per possession, in `data/derived/`)
 4. Run `submission.ipynb` (every number, Table 1 and Figure 1); `uv run --frozen python scripts/make_table1.py --check` checks Table 1 above
 5. Viewer: `uv run --frozen python scripts/build_viewer.py --serve`, then http://localhost:8000
+
+Checked on a fresh clone (Windows 11, Python 3.12): download about 3 min on a fast connection, extraction about 3 min,
+notebook under 1 min, viewer export about 6 min; `uv run --frozen pytest` passes (12 tests).
 
 <!-- Viewer notes to fold into the text: it lists the 1,832 possessions of the two pose matches, filters by match,
      team, pressure, outcome, start and end, sorts by body measure and replays each possession in 3D. It exports

@@ -1,4 +1,4 @@
-"""Assets for the 1-minute video: the "dots to skeleton" shot, plus the clips, figures and key numbers in one folder.
+"""Assets for the 3-minute video: the "dots to skeleton" shot, plus the clips, figures and key numbers in one folder.
 
     uv run python scripts/build_viewer.py         (exports the viewer clips first)
     uv run python scripts/make_clips.py ...        (the three pairs, see its docstring)
