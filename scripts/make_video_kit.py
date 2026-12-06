@@ -30,7 +30,9 @@ INK, INK2 = "#0b0b0b", "#52514e"
 
 # Quoted on screen. Source: submission.ipynb (Table 1, robustness) and CIES Monthly Report 93.
 NUMBERS = {
-    "cies_share_explained_by_context": "38%",
+    # CIES MR 93: team exposure to pressure and position explain 38% of the differences in retention under high
+    # pressure between players (R² = 0.379). Never compared with our possession-level numbers.
+    "cies_r2_between_players": "38%",
     "matches": 20, "pose_matches": 2, "possessions_pose": 1832, "possessions_high_pressure": 419,
     "retention_high_pressure": "69.7%", "retention_other": "89.8%",
     "trunk": {"or": 1.39, "ci": [1.11, 1.75], "points_per_sd": 6.8, "n": 411, "evidence": "Main lead, exploratory"},
@@ -38,7 +40,8 @@ NUMBERS = {
                   "evidence": "Solid association, not causal"},
     "arms_span": {"or": 0.80, "ci": [0.70, 0.92], "points_per_sd": -2.5, "n": 1819,
                   "evidence": "Lead with a measurement caveat"},
-    "scans": {"or": 1.21, "ci": [0.89, 1.64], "points_per_sd": 3.5, "n": 208, "evidence": "Hypothesis"},
+    "scans": {"or": 1.21, "ci": [0.89, 1.64], "points_per_sd": 3.5, "n": 208, "evidence": "Hypothesis",
+              "failed_passes_or": 0.70, "failed_passes_ci": [0.55, 0.90], "failed_passes_n": 1206},
     "receiving_foot": "Not supported",
 }
 
@@ -121,7 +124,7 @@ def main():
     copies = {"data/derived/clips": ("trunk_pair.mp4", "hips_pair.mp4", "arms_pair.mp4"),
               "data/derived/report": ("f1_cies_38.png", "f3_factors_points.png", "f4_trunk_dose_response.png",
                                       "f6_trunk_skeletons.png", "f7_hips_skeletons.png", "f8_scans.png"),
-              "figures": ("figure1.png", "figure1.svg", "table1.md")}
+              "figures": ("figure1.png", "figure1.svg", "table1.md", "table1.png")}
     for src, names in copies.items():
         for n in names:
             p = os.path.join(src, n)

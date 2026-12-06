@@ -1,6 +1,6 @@
-| Talent (CIES) | Factor | Outcome | n | OR per SD [95% CI] | Points per SD | Same player OR | One team out | Evidence |
-|---|---|---|---|---|---|---|---|---|
-| Technique | Trunk lean under high pressure | ball kept | 411 | 1.39 [1.11; 1.75] | +6.8 | 1.37 | 1.27 to 1.48 | Main lead, exploratory |
-| Orientation | Hips open to goal | forward pass | 1599 | 1.33 [1.19; 1.50] | +5.4 | 1.37 | 1.29 to 1.38 | Solid association, not causal |
-| Technique | Arm span | ball kept | 1819 | 0.80 [0.70; 0.92] | -2.5 | 0.82 | 0.75 to 0.84 | Lead with a measurement caveat |
-| Perception | Scans (3 s before reception) | ball kept | 208 | 1.21 [0.89; 1.64] | +3.5 | 1.45 | 1.06 to 1.52 | Hypothesis |
+| CIES talent | Body Pose factor | Population and outcome | Effect per SD (95% CI) | Robustness (OR) | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Technique | Greater trunk lean at possession start | High pressure, n = 411. Retention | +6.8 pp. OR 1.39 (1.11 to 1.75) | Matches 1.27 / 1.52. Within player 1.37. Without one team 1.27 to 1.48. | Exploratory lead. The total-tilt result is weaker at estimated contact on pass receptions. |
+| Orientation | Hips more open to the opponent goal | Classifiable attempted passes, n = 1,599. Forward pass | +5.4 pp. OR 1.33 (1.19 to 1.50) | Matches 1.26 / 1.40. Within player 1.37. Without one team 1.29 to 1.38. | Directional association. The estimate is smaller in the pre-pass pose subgroup and EPV is near zero. |
+| Technique | Wider arm span at possession start | All pressures, n = 1,819. Retention | -2.5 pp. OR 0.80 (0.70 to 0.92) | Matches 0.77 / 0.84. Within player 0.82. Without one team 0.75 to 0.84. | Measurement-sensitive lead. The estimate weakens when wrist pose is better measured. |
+| Perception | More scans in the preceding 3 s | Pass receptions under high pressure, n = 208. Retention | +3.5 pp. OR 1.21 (0.89 to 1.64) | Matches 1.54 / 1.07. Within player 1.45. Without one team 1.06 to 1.52. | Hypothesis. The interval includes no association and the result depends on the scan definition. |

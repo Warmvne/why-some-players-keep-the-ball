@@ -22,6 +22,7 @@ Typical use::
 
 from __future__ import annotations
 
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -182,34 +183,81 @@ def by_match(d: pd.DataFrame, signal: str, outcome: str = "retained") -> pd.Data
     return pd.DataFrame([{"match_id": m, **factor_effect(g, signal, outcome)} for m, g in d.groupby("match_id")])
 
 
-# Talent of CIES Monthly Report 93 and level of evidence of each factor (notebook 09, section 11)
-TALENT = {"Trunk lean under high pressure": "Technique", "Open hips (angle to goal)": "Orientation",
-          "Arm span": "Technique", "Scans (3 s before reception)": "Perception"}
-EVIDENCE = {"Trunk lean under high pressure": "Main lead, exploratory",
-            "Open hips (angle to goal)": "Solid association, not causal",
-            "Arm span": "Lead with a measurement caveat", "Scans (3 s before reception)": "Hypothesis"}
+def loss_type(pose: pd.DataFrame, signal: str, population: str = "all", kind: str = "failed_pass") -> dict:
+    """How the ball is lost: ``failed_pass`` or ``dispossessed`` against everything else (notebook 10, section 2).
 
-
-def table1(pose: pd.DataFrame) -> pd.DataFrame:
-    """Table 1 of the write-up: the four factors by CIES talent, effect at equal context, robustness, evidence.
-
-    The hip angle is turned into an opening (a smaller angle to the goal = more open), so every effect reads in the
-    direction named in the factor column.
+    Retention context as a covariate (logit of the expected retention), team effect, errors clustered by player,
+    per SD of the signal. For the scans, ``population`` is ``receptions`` (pass receptions, pose on half the window).
     """
-    ft = factor_table(pose)
+    d = pose
+    if population == "receptions" or population == "high_pressure_receptions":
+        d = d[(d.start_type == "pass_reception") & (d.pose_cov_pre >= 0.5)]
+    if population in ("high_pressure", "high_pressure_receptions"):
+        d = d[d.hp]
+    d = d[d[signal].notna()].copy()
+    d["y"] = ((d.end_type == "pass") & (d.pass_outcome != "successful")).astype(float) if kind == "failed_pass"         else (d.end_type == "possession_loss").astype(float)
+    d["x"] = (d[signal] - d[signal].mean()) / d[signal].std()
+    m = smf.glm("y ~ x + off_ret + C(team_shortname)", d, family=sm.families.Binomial()).fit(
+        cov_type="cluster", cov_kwds={"groups": d.player_id})
+    ci = m.conf_int().loc["x"]
+    return {"n": int(m.nobs), "OR": float(np.exp(m.params["x"])), "CI low": float(np.exp(ci[0])),
+            "CI high": float(np.exp(ci[1])), "p": float(m.pvalues["x"])}
+
+
+def pose_adds_to_context(pose: pd.DataFrame) -> pd.DataFrame:
+    """What the four factors add to the context model (notebook 09, section 9; task R6).
+
+    In-sample fit (McFadden pseudo R², likelihood-ratio test) and prediction from one match to the other (AUC).
+    Not comparable with the CIES 38%, which explains differences between players, not between possessions.
+    """
+    from scipy.stats import chi2
+    from sklearn.metrics import roc_auc_score
+
+    sig4 = ["trunk_lean_t0", "arm_span_t0", "orient_goal_t0", "n_scans"]
+    d6 = pose.copy()
+    for s in sig4:
+        d6[s + "_na"] = d6[s].isna().astype(int)
+        d6[s] = ((d6[s] - d6[s].mean()) / d6[s].std()).fillna(0)
+    d6["hpi"] = d6.hp.astype(int)
+    rhs_ret = "trunk_lean_t0:hpi + arm_span_t0 + n_scans:hpi + " + " + ".join(s + "_na" for s in sig4)
+    rhs_fwd = "orient_goal_t0 + orient_goal_t0_na"
+
+    def glm(formula, d, off):
+        return smf.glm(formula, d, family=sm.families.Binomial(), offset=d[off]).fit()
+
     rows = []
-    for name, r in ft.iterrows():
-        orr, lo, hi, pts, sp = r["OR"], r["CI low"], r["CI high"], r["points per SD"], r["same player OR"]
-        loo = (r["one team out, min OR"], r["one team out, max OR"])
-        label = name
-        if name.startswith("Open hips"):
-            orr, lo, hi, pts, sp, loo, label = 1 / orr, 1 / hi, 1 / lo, -pts, 1 / sp, (1 / loo[1], 1 / loo[0]), "Hips open to goal"
-        rows.append({"Talent (CIES)": TALENT[name], "Factor": label,
-                     "Outcome": "forward pass" if r["outcome"] == "forward" else "ball kept", "n": int(r["n"]),
-                     "OR per SD [95% CI]": f"{orr:.2f} [{lo:.2f}; {hi:.2f}]", "Points per SD": f"{pts:+.1f}",
-                     "Same player OR": f"{sp:.2f}", "One team out": f"{loo[0]:.2f} to {loo[1]:.2f}",
-                     "Evidence": EVIDENCE[name]})
-    return pd.DataFrame(rows)
+    warnings.filterwarnings("ignore", message="The design matrix is rank-deficient")   # missing-signal indicators
+    for outcome, off, rhs in [("retained", "off_ret", rhs_ret), ("forward", "off_fwd", rhs_fwd)]:
+        d = d6[d6[outcome].notna()]
+        m0 = smf.glm(f"{outcome} ~ 1", d, family=sm.families.Binomial()).fit()
+        mc, mp = glm(f"{outcome} ~ C(team_shortname)", d, off), glm(f"{outcome} ~ C(team_shortname) + {rhs}", d, off)
+        r = {"outcome": outcome, "n": int(mc.nobs), "pseudo R2, context": 1 - mc.llf / m0.llf,
+             "pseudo R2, context + 4 factors": 1 - mp.llf / m0.llf,
+             "LR test p": chi2.sf(2 * (mp.llf - mc.llf), mp.df_model - mc.df_model)}
+        for a, b in [POSE_MATCHES, POSE_MATCHES[::-1]]:
+            tr, te = d[d.match_id == a], d[d.match_id == b]
+            fc, fp = glm(f"{outcome} ~ 1", tr, off), glm(f"{outcome} ~ {rhs}", tr, off)
+            r[f"AUC context, tested on {b}"] = roc_auc_score(te[outcome], fc.predict(te, offset=te[off]))
+            r[f"AUC + 4 factors, tested on {b}"] = roc_auc_score(te[outcome], fp.predict(te, offset=te[off]))
+        rows.append(r)
+    return pd.DataFrame(rows).set_index("outcome").T
+
+
+# CIES Monthly Report 93 (7,050 matches, 28 leagues): retention under high pressure by position, in %
+CIES_RETENTION = {"DM": 76.5, "AM": 72.9, "CB": 70.7, "W": 69.8, "FB": 68.7, "CF": 66.8}
+
+
+def cies_check(pp: pd.DataFrame) -> pd.DataFrame:
+    """Retention under high pressure by position on the 20 matches, next to the CIES values (notebook 01, 4b).
+
+    Orders of magnitude only: league, pressure measure and retention rule differ.
+    """
+    h = pp[pp.hp]
+    t = h.groupby("pos_group").agg(n=("retained", "size"), retention=("retained", "mean"))
+    t["retention"] = (t.retention * 100).round(1)
+    t["CIES"] = pd.Series(CIES_RETENTION)
+    t["gap"] = (t.retention - t.CIES).round(1)
+    return t.dropna(subset=["CIES"]).sort_values("CIES", ascending=False)
 
 
 def factor_table(pose: pd.DataFrame) -> pd.DataFrame:

@@ -21,6 +21,7 @@ from analytics_cup.config import (
     LFS_URL,
     MATCH_FILES,
     MATCH_IDS,
+    POSE_SAMPLE_REPO_PATH,
     RAW_URL,
     SKILLCORNER_DIR,
 )
@@ -72,6 +73,7 @@ def download(
     force: bool = False,
 ) -> None:
     download_file("data/matches.json", SKILLCORNER_DIR / "matches.json", force)
+    download_file(POSE_SAMPLE_REPO_PATH, pose_sample_path(), force)
     if aggregates:
         for name in AGGREGATE_FILES:
             download_file(f"data/aggregates/{name}", SKILLCORNER_DIR / "aggregates" / name, force)
@@ -84,6 +86,11 @@ def download(
 
 
 # --- Loaders -----------------------------------------------------------------
+
+def pose_sample_path() -> Path:
+    """Local path of the official body pose sample (12.3 s of match 1925299)."""
+    return SKILLCORNER_DIR / POSE_SAMPLE_REPO_PATH.removeprefix("data/")
+
 
 def match_dir(match_id: int) -> Path:
     return SKILLCORNER_DIR / "matches" / str(match_id)

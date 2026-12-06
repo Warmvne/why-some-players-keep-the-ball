@@ -23,6 +23,8 @@ SKILLCORNER_REF = "4340d274572876239c154c90bc507a9b3250a656"
 RAW_URL = f"https://raw.githubusercontent.com/{SKILLCORNER_REPO}/{SKILLCORNER_REF}"
 # Tracking files are stored with Git LFS: raw.githubusercontent only serves the
 # pointer, the actual content is on media.githubusercontent.
+# Official body pose sample of SkillCorner (one phase of play of 1925299, about 2 MB): used by the unit tests.
+POSE_SAMPLE_REPO_PATH = "data/bodypose/sample_1925299_phase406.jsonl.gz"
 LFS_URL = f"https://media.githubusercontent.com/media/{SKILLCORNER_REPO}/{SKILLCORNER_REF}"
 
 # A-League 2024/25 matches with tracking + dynamic events + phases of play.
