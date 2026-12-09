@@ -117,6 +117,9 @@ rebuilds every number in four commands, so each new body pose release can confir
 
 [Amine] [Marwane]
 
+The repository: `src/analytics_cup/` is the package, `scripts/` the commands, `submission.ipynb` the end-to-end
+notebook, `notebooks/` the exploration behind it (00 to 10, appendix), `tests/` the unit tests.
+
 1. `uv sync --frozen`
 2. `uv run --frozen python scripts/download_data.py --no-tracking` (open data and body pose, about 6.6 GB, streamed)
 3. `uv run --frozen python scripts/run_extraction.py` (pose signals per possession, in `data/derived/`)

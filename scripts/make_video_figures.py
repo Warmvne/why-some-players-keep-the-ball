@@ -1,6 +1,6 @@
 """Supporting stills of the video (f1 to f8, used by make_video_kit.py), from the open data, the pose extraction and the viewer clips.
 
-    uv run python scripts/make_report_figures.py         (after run_extraction.py and build_viewer.py)
+    uv run python scripts/make_video_figures.py         (after run_extraction.py and build_viewer.py)
 
 Writes PNG files to data/derived/report/ (never committed: they are drawn from SkillCorner data).
 """
@@ -21,7 +21,7 @@ from matplotlib.patches import Arc, FancyArrowPatch, Rectangle
 from scipy.special import expit
 
 from analytics_cup import analysis as an
-from viewer_clips import BONES, IDX, VIEWER, load_clip
+from analytics_cup.viewer import BONES, IDX, VIEWER, load_clip
 
 INK, INK2, GRID = "#16181d", "#5c5f66", "#e6e4de"
 BLUE, ORANGE, GREEN, GREY, PURPLE = "#2a78d6", "#eb6834", "#2e9e6a", "#b4b2ac", "#7a5195"

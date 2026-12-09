@@ -25,7 +25,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter
 
-from viewer_clips import BONES, IDX, VIEWER, carrier_measures, load_clip
+from analytics_cup.viewer import BONES, IDX, VIEWER, carrier_measures, load_clip
 
 ROLE_COL = {0: "#2a78d6", 1: "#b4b2ac", 2: "#eb6834"}
 INK, INK2 = "#0b0b0b", "#52514e"

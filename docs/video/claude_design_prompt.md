@@ -1,5 +1,10 @@
 # Prompt for Claude Design: visuals of the 3-minute video (V4 → L6)
 
+> **Update 09/12.** The final script mixes filmed shots (cameo, voice-over) with data shots, so the video is edited
+> in a video editor, not generated. `scripts/make_video_edit.py` builds the editing material from the script:
+> cards, on-screen labels, English subtitles (`subtitles_en.srt`) and a 180 s rough cut (`animatic.mp4`). This prompt
+> stays as an optional way to restyle the cards.
+
 *Rules updated by the organisers: the video can last **3 minutes** and must cover what we did, why we chose this
 problem, how we approached and solved it, and the project's implications and open-source potential. The README
 (1,000 words, 2 figures or tables) must be aligned with the video.*
