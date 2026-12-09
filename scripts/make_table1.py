@@ -1,13 +1,14 @@
 """Table 1: the four Body Pose factors by CIES talent, from the same analysis as Figure 1.
 
     uv run python scripts/make_table1.py            print the Markdown table
-    uv run python scripts/make_table1.py --write    update the table between the TABLE1 markers of README.md
-    uv run python scripts/make_table1.py --check    check the README table matches the analysis
+    uv run python scripts/make_table1.py --write    redraw Table 1 and put it in README.md
+    uv run python scripts/make_table1.py --check    check README.md and figures/table1.md match the analysis
     uv run python scripts/make_table1.py --figure   graphical version: figures/table1.png and .svg
 
-Every run also writes figures/table1.md. The graphical version shows the same rows: each factor's odds ratio
-with its 95% CI, the robustness checks as markers on the same scale, the effect in points and the evidence level.
-README rules allow 2 figures or tables in all: use the Markdown table or the graphical one, not both.
+--write redraws the figure and puts it between the README markers; --check also checks figures/table1.md, the
+Markdown version of the same rows. The README shows the graphical version (2 figures or tables in all): each
+factor's odds ratio with its 95% CI, the robustness checks as markers on the same scale, the effect in points and
+the evidence level.
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ README = ROOT / "README.md"
 FIGURES = ROOT / "figures"
 START = "<!-- TABLE1:start -->"
 END = "<!-- TABLE1:end -->"
+README_BLOCK = "![Table 1. Four Body Pose factors by CIES talent](figures/table1.png)"
 
 # The direction is relative to the stored variable. A smaller hip angle means more opening.
 ROWS = {
@@ -183,19 +185,23 @@ def _wrap(text: str, width: int) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--write", action="store_true", help="Update the generated table in README.md.")
-    mode.add_argument("--check", action="store_true", help="Check the README table matches the analysis.")
+    mode.add_argument("--write", action="store_true", help="Redraw Table 1 and put it in README.md.")
+    mode.add_argument("--check", action="store_true", help="Check README.md and figures/table1.md match the analysis.")
     mode.add_argument("--figure", action="store_true", help="Write the graphical Table 1 to figures/.")
     args = parser.parse_args()
     pose = an.load_pose_sample()
     rows = table_rows(pose)
     table = render_table(pose, rows)
     FIGURES.mkdir(exist_ok=True)
-    (FIGURES / "table1.md").write_text(table + "\n", encoding="utf-8")
-    if args.figure:
+    md = FIGURES / "table1.md"
+    stale = not md.exists() or md.read_text(encoding="utf-8") != table + "\n"
+    if not args.check:
+        md.write_text(table + "\n", encoding="utf-8")
+    if args.figure or args.write:
         for path in render_figure(rows):
             print("Written:", path.relative_to(ROOT))
-        return
+        if args.figure:
+            return
     if not (args.write or args.check):
         print(table)
         return
@@ -205,9 +211,9 @@ def main() -> None:
         parser.error("README.md must contain exactly one ordered pair of Table 1 markers.")
     before, _, rest = original.partition(START)
     _, _, after = rest.partition(END)
-    updated = f"{before}{START}\n\n{table}\n\n{END}{after}"
+    updated = f"{before}{START}\n\n{README_BLOCK}\n\n{END}{after}"
     if args.check:
-        if original != updated:
+        if stale or original != updated:
             parser.error("Table 1 is stale. Run scripts/make_table1.py --write.")
         print("README Table 1 is up to date.")
     else:
