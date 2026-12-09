@@ -205,7 +205,7 @@ def loss_type(pose: pd.DataFrame, signal: str, population: str = "all", kind: st
 
 
 def pose_adds_to_context(pose: pd.DataFrame) -> pd.DataFrame:
-    """What the four factors add to the context model (notebook 09, section 9; task R6).
+    """What the four factors add to the context model (notebook 09, section 9).
 
     In-sample fit (McFadden pseudo R², likelihood-ratio test) and prediction from one match to the other (AUC).
     Not comparable with the CIES 38%, which explains differences between players, not between possessions.
