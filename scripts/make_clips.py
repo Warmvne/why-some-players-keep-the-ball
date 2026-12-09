@@ -4,7 +4,7 @@
     uv run python scripts/make_clips.py                       (trunk pair, MP4 + GIF)
     uv run python scripts/make_clips.py --left <id> --right <id> --signal lean --name my_clip
 
-The three pairs of the write-up:
+The three factor pairs (fallback clips of the video):
     uv run python scripts/make_clips.py
     uv run python scripts/make_clips.py --left 1996435-8_455 --right 1996435-8_20 --signal orient --name hips_pair         --left-title "Hips closed: back pass" --right-title "Hips open: forward pass"
     uv run python scripts/make_clips.py --left 1996435-8_8 --right 1925299-8_400 --signal span --name arms_pair         --left-title "Wide arms" --right-title "Arms close to the body"

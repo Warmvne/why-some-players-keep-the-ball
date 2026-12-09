@@ -1,4 +1,4 @@
-"""Figures of the write-up, from the open data, the pose extraction and the viewer clips.
+"""Supporting stills of the video (f1 to f8, used by make_video_kit.py), from the open data, the pose extraction and the viewer clips.
 
     uv run python scripts/make_report_figures.py         (after run_extraction.py and build_viewer.py)
 
