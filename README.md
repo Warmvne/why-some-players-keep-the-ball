@@ -16,11 +16,15 @@
 
 ### CIES Monthly Report 93: context explains 38% [Marwane]
 
+The CIES used SkillCorner data from 7,050 matches. Team exposure to intense pressure and position explained about **38% of variation in retention between players** (R² = 0.379). The gap between observed and expected retention can flag players for recruitment. Technique, spatial orientation and perception are possible contributors that the model leaves unmeasured. [CIES Monthly Report 93](https://football-observatory.com/MonthlyReport93)
+
 <!-- M0. 7,050 matches, SkillCorner pressure data: team exposure and position explain 38% of the differences in
      retention under high pressure between players (R² = 0.379). The rest: technique, orientation, perception,
      which position data cannot measure. Do not compare our percentages with the 38%. -->
 
 ### Question and exploratory framing [Amine] [Marwane]
+
+When players receive under pressure, what does their posture tell us about the next action? Tracking gives us their positions. Body Pose lets us estimate trunk lean, hip orientation, arm span and head turns. Our starting hypothesis was that scanning before reception helps players keep the ball. We explored 35 signals on two A-League matches. The final catalogue reports 105 tests across retention, forward passes and value created. Our unit is the possession, and our reference is a context model for those same possessions.
 
 <!-- D. At equal context, what does the carrier's body do when the ball is kept under pressure, and which of
      the three CIES talents can body pose measure? 2 matches; starting hypothesis (scans) reported. -->
@@ -30,6 +34,10 @@
 <!-- ~300 words. Video: how we approached it. -->
 
 ### Speaking the CIES language: label, high pressure, context model [Marwane]
+
+The CIES counts a pressure episode as retained when the player keeps control or a teammate receives a pass. Our possession-level proxy counts a completed pass, continued team possession, a shot or a foul won. We exclude unknown endings and missing initial pressure. High pressure combines SkillCorner’s high and very high categories. Forward direction includes classifiable attempts, including failed passes.
+
+We fit a context model on 18 matches without pose, using pressure, position, zone, start type, reception difficulty, available space, time to impact, passing options and opponents ahead. We use its predicted log-odds as a fixed offset for the 1,832 possessions in the two pose matches.
 
 <!-- M1. Same definitions reproduced on the A-League; context model fitted on the 18 matches without pose,
      used as an offset (the possession-level CIES residual). -->
@@ -44,6 +52,8 @@ technique (trunk lean, arm span, shielding), orientation (hips to the goal) and 
 in a 3D viewer.
 
 ### Guardrails for two matches [Amine] [Marwane]
+
+We estimate associations with interpretable regressions, team effects and 95% intervals clustered by player. We check the direction of effects in each match, within players, and when leaving out each team. Permutations provide a further sensitivity check. We apply Benjamini–Hochberg correction across the 105 tests in the final catalogue. Viewer replays let us check how well the estimated movements can be seen. With two pose matches, we treat the patterns as exploratory.
 
 <!-- M4a, M4b (Amine), R2, R4 (Marwane). CI, same sign in both matches, same player, one team out,
      permutation, multiple testing (M4e, Marwane), check by eye in the viewer; why no machine learning. -->
@@ -84,10 +94,14 @@ Body pose explains how the ball goes forward more than whether it is kept.
 
 ### For the coach and the recruiter [Amine] [Marwane]
 
+A coach can replay the moment of reception and build drills around body position under pressure and options for playing forward. A recruiter can use body measures to review how a player handles particular situations alongside their performance relative to context.
+
 <!-- D, R7. Coach: trunk engaged, arms close, hips open to move forward. Recruiter: read the CIES residual
      with a body profile. -->
 
 ### Limits and next steps [Amine] [Marwane]
+
+The two pose matches cover four teams. Wrist estimates, camera coverage and the timing of the first touch affect what we can measure. More matches and video-checked contacts would help establish whether the trunk and scan patterns repeat. The MIT-licensed Python package, notebook and 3D viewer make these checks reusable on compatible SkillCorner data.
 
 <!-- 2 matches, exploratory, measurement (wrists, contact time); to confirm on more matches: scans and trunk. -->
 
@@ -119,6 +133,9 @@ notebook under 1 min, viewer export about 6 min; `uv run --frozen pytest` passes
      Data and extraction stay in folders ignored by Git. -->
 
 ## References
+
+- Poli, Ravenel and Besson (2024). [Playing under high pressure and ball retention, CIES MR 93](https://football-observatory.com/MonthlyReport93).
+- SkillCorner. [Football Open Data](https://github.com/SkillCorner/opendata) and [A-League Body Pose data](https://huggingface.co/datasets/SkillCorner/opendata-bodypose).
 
 <!-- ~60 words. [Amine] [Marwane]. CIES MR 93; Aksum et al. 2021; Arbués-Sangüesa et al. 2020; US Soccer
      Federation (visual exploration); Analytics Cup projects cited (Pahuja, Inghilterra, DaniLopez23);
