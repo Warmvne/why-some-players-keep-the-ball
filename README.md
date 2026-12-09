@@ -36,7 +36,12 @@
 
 ### Body pose signals and quality control [Amine]
 
-<!-- M3a, M3b. 35 signals by CIES talent, before, at and after the reception; joint error filter, t = 0. -->
+SkillCorner body pose gives 29 joints in 3D, 25 times per second. Joined to the dynamic events, it yields 1,832
+possessions with the carrier's skeleton, oriented so that the team always attacks the same way; a joint is used only
+when SkillCorner's error estimate is at most 15 cm. We built 35 signals, sorted by the CIES talent they could measure:
+technique (trunk lean, arm span, shielding), orientation (hips to the goal) and perception (scans: head turns in the
+3 s before the ball arrives), read at the possession start, about 0.2 s before contact. Every lead was checked by eye
+in a 3D viewer.
 
 ### Guardrails for two matches [Amine] [Marwane]
 
@@ -64,15 +69,21 @@
 
 SD is one standard deviation of the factor. The probability contrast in percentage points (pp) compares −0.5 and +0.5 SD. The 95% confidence intervals refer to odds ratios (ORs) and use errors clustered by player. The match estimates are ordered Brisbane–Perth, then Sydney–Adelaide. The within-player estimate uses conditional logistic regression, and the team range comes from four refits, each omitting one team. The project uses one CIES-style retention label. Forward-pass direction includes classifiable attempts whether completed or not.
 
-The receiving-foot result was sensitive to the estimated point of contact and is reported in the [consolidation notebook](notebooks/09_consolidation_pistes.ipynb). The complete 105-test catalogue with multiple-testing corrections is in the [M4e appendix](docs/annexe_m4e.md).
+The receiving-foot result was sensitive to the estimated point of contact and is reported in the [consolidation notebook](notebooks/09_stress_testing_leads.ipynb). The complete 105-test catalogue with multiple-testing corrections is in the [signal appendix](docs/appendix_all_signals.md).
 
 ### Figure 1: same expected retention, different bodies [Amine]
 
-<!-- V2. figures/figure1.png -->
+![Figure 1](figures/figure1.png)
+
+**Figure 1. Same expected retention, different bodies.** Under high pressure, the context expects about 70% of balls
+kept for every third of trunk lean; the upright third keeps 61%, the engaged third 77%. The +8 points compare
+thirds, Table 1's +6.8 one standard deviation.
 
 ### What body pose adds to the context [Amine]
 
-<!-- R6, one sentence: helps explain how the ball goes forward more than whether it is kept. -->
+The four factors raise the pseudo R² of the context model from 0.120 to 0.134 for retention and from 0.031 to 0.043
+for forward passes. Tested on the other match, they improve the forward pass (AUC 0.611 to 0.641), not retention.
+Body pose explains how the ball goes forward more than whether it is kept.
 
 ## Conclusion
 
@@ -89,8 +100,9 @@ The receiving-foot result was sensitive to the estimated point of contact and is
 
 ### Open-source potential [Amine]
 
-<!-- L1, V3. The analytics_cup package (SkillCorner body pose → 35 football signals, CIES-style context model,
-     tests on the official sample), the 3D viewer of every possession, MIT licence. -->
+The `analytics_cup` package (MIT) turns any SkillCorner body pose file into football signals, judges them against a
+CIES-style context model and replays every possession in a 3D viewer. Tested on SkillCorner's official sample, it
+rebuilds every number in four commands, so each new body pose release can confirm or reject our leads.
 
 ## How to run
 
