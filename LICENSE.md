@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Analytics Cup 2.0 team (Warmvne/Analytics_Cup_2_0 contributors)
+Copyright (c) 2026 Amine and Marwane (Analytics Cup 2.0)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

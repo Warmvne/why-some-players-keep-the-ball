@@ -115,9 +115,9 @@ def main():
     ins.set_title(f"Other pressures ({other.n.sum():,}):\nthe trunk changes nothing", loc="left", fontsize=10, pad=18,
                   color=DARK, fontweight="bold")
 
-    fig.text(0.07, 0.965, "Under pressure, the body decides", fontsize=17, fontweight="bold", color=DARK, va="top")
+    fig.text(0.07, 0.965, "Under pressure, an engaged trunk goes with more balls kept", fontsize=17, fontweight="bold", color=DARK, va="top")
     fig.text(0.07, 0.905, "Same situations, same expected retention: the context predicts about 70% of balls kept for the three groups "
-             "(grey bars).\nWhat the trunk does at the start of the possession moves it from 10 points below to 8 points above that "
+             "(grey bars).\nBy trunk lean at the start of the possession, balls kept range from 10 points below to 8 points above that "
              f"expectation ({hp.n.sum()} high-pressure possessions).", fontsize=10.5, color=INK2, va="top", linespacing=1.45)
     fig.text(0.07, 0.022, "Context model in the spirit of CIES Monthly Report 93 (pressure, position, zone, start type, reception "
              "difficulty, space, time, passing options, opponents ahead), fitted\non the 18 open matches without pose. Dots: balls "
