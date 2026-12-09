@@ -24,7 +24,7 @@ The CIES used SkillCorner data from 7,050 matches. Team exposure to intense pres
 
 ### Question and exploratory framing [Amine] [Marwane]
 
-When players receive under pressure, what does their posture tell us about the next action? Tracking gives us their positions. Body Pose lets us estimate trunk lean, hip orientation, arm span and head turns. Our starting hypothesis was that scanning before reception helps players keep the ball. We explored 35 signals on two A-League matches. The final catalogue reports 105 tests across retention, forward passes and value created. Our unit is the possession, and our reference is a context model for those same possessions.
+When a player receives under pressure, what does the body add to the context? Tracking gives positions; body pose adds trunk lean, hip orientation, arm span and head turns, the technique, orientation and perception the CIES could not measure. Our starting hypothesis was that scanning before the reception helps keep the ball. On two A-League matches, we explored 35 signals in about 250 tests, then fixed 30 tests before running them.
 
 <!-- D. At equal context, what does the carrier's body do when the ball is kept under pressure, and which of
      the three CIES talents can body pose measure? 2 matches; starting hypothesis (scans) reported. -->
@@ -53,7 +53,7 @@ in a 3D viewer.
 
 ### Guardrails for two matches [Amine] [Marwane]
 
-We estimate associations with interpretable regressions, team effects and 95% intervals clustered by player. We check the direction of effects in each match, within players, and when leaving out each team. Permutations provide a further sensitivity check. We apply Benjamini–Hochberg correction across the 105 tests in the final catalogue. Viewer replays let us check how well the estimated movements can be seen. With two pose matches, we treat the patterns as exploratory.
+We estimate associations with interpretable logistic regressions, team effects and 95% intervals clustered by player. Each lead must keep its direction in each match, within players and when each team is left out; permutations and a Benjamini–Hochberg correction over the 105 tests of the final catalogue follow. Every lead was replayed in the viewer. With two pose matches, the patterns stay exploratory.
 
 <!-- M4a, M4b (Amine), R2, R4 (Marwane). CI, same sign in both matches, same player, one team out,
      permutation, multiple testing (M4e, Marwane), check by eye in the viewer; why no machine learning. -->
@@ -70,7 +70,9 @@ We estimate associations with interpretable regressions, team effects and 95% in
 
 <!-- TABLE1:end -->
 
-The within-player estimate uses conditional logistic regression; the team range comes from four refits, each omitting one team. Forward passes include classifiable attempts, completed or not.
+Trunk lean under high pressure is the strongest lead (+6.8 points of balls kept per SD, same sign in both matches). Hips open to goal go with more forward passes (+5.4 points), wide arms with fewer balls kept (−2.5), an estimate that weakens with better wrist measurement. Scans, our starting hypothesis, stay uncertain (OR 1.21, 95% CI 0.89–1.64).
+
+The within-player estimate uses conditional logistic regression; the team range comes from four refits, each omitting one team.
 
 The receiving-foot result was sensitive to the estimated point of contact and is reported in the [consolidation notebook](notebooks/09_stress_testing_leads.ipynb). The complete 105-test catalogue with multiple-testing corrections is in the [signal appendix](docs/appendix_all_signals.md).
 
@@ -78,9 +80,8 @@ The receiving-foot result was sensitive to the estimated point of contact and is
 
 ![Figure 1](figures/figure1.png)
 
-**Figure 1. Same expected retention, different bodies.** Under high pressure, the context expects about 70% of balls
-kept for every third of trunk lean; the upright third keeps 61%, the engaged third 77%. The +8 points compare
-thirds, Table 1's +6.8 one standard deviation.
+**Figure 1.** Under high pressure, the context expects about 70% of balls kept in every third of trunk lean; the
+upright third keeps 61%, the engaged third 77% (thirds here, one SD in Table 1).
 
 ### What body pose adds to the context [Amine]
 
@@ -94,14 +95,14 @@ Body pose explains how the ball goes forward more than whether it is kept.
 
 ### For the coach and the recruiter [Amine] [Marwane]
 
-A coach can replay the moment of reception and build drills around body position under pressure and options for playing forward. A recruiter can use body measures to review how a player handles particular situations alongside their performance relative to context.
+A coach can replay receptions under pressure with the player, looking at trunk lean and hip opening, and turn them into training situations. A recruiter can read a player's retention against the context, as the CIES does, next to a body profile measured in the same situations.
 
 <!-- D, R7. Coach: trunk engaged, arms close, hips open to move forward. Recruiter: read the CIES residual
      with a body profile. -->
 
 ### Limits and next steps [Amine] [Marwane]
 
-The two pose matches cover four teams. Wrist estimates, camera coverage and the timing of the first touch affect what we can measure. More matches and video-checked contacts would help establish whether the trunk and scan patterns repeat. The MIT-licensed Python package, notebook and 3D viewer make these checks reusable on compatible SkillCorner data.
+The two pose matches cover four teams. Wrist estimates, camera coverage and the timing of the first touch affect what we can measure. More matches and video-checked contacts would show whether the trunk and scan patterns repeat.
 
 <!-- 2 matches, exploratory, measurement (wrists, contact time); to confirm on more matches: scans and trunk. -->
 
@@ -117,8 +118,8 @@ rebuilds every number in four commands, so each new body pose release can confir
 
 [Amine] [Marwane]
 
-The repository: `src/analytics_cup/` is the package, `scripts/` the commands, `submission.ipynb` the end-to-end
-notebook, `notebooks/` the exploration behind it (00 to 10, appendix), `tests/` the unit tests.
+`src/analytics_cup/` holds the package, `scripts/` the commands, `notebooks/` the exploration (00 to 10), `tests/`
+the unit tests.
 
 1. `uv sync --frozen`
 2. `uv run --frozen python scripts/download_data.py --no-tracking` (open data and body pose, about 6.6 GB, streamed)
