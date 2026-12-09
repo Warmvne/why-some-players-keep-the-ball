@@ -2,14 +2,15 @@
 
     uv run python scripts/build_viewer.py         (exports the viewer clips first)
     uv run python scripts/make_clips.py ...        (the three pairs, see its docstring)
-    uv run python scripts/make_report_figures.py   (f1 to f8)
+    uv run python scripts/make_video_figures.py   (f1 to f8)
     uv run python scripts/make_video_kit.py        (writes data/derived/video_kit/)
+    uv run python scripts/make_video_edit.py       (then: cards, labels, English subtitles, rough cut)
 
 The new shot replays one recorded possession in 3D: first as tracking data sees it (one dot per player), then the
 dots rise into the body pose skeletons. The viewer clips keep the players near the ball carrier
 (3 to 6 per frame), so the shot is a close-up, not the whole pitch. Everything goes to data/derived/video_kit/ (never committed: rendered from
-SkillCorner data), with numbers.json holding the figures quoted on screen. The prompt for Claude Design that uses
-this folder is docs/video/claude_design_prompt.md.
+SkillCorner data), with numbers.json holding the figures quoted on screen. make_video_edit.py turns the kit into
+the editing material of the L5 script; docs/video/claude_design_prompt.md is an optional way to restyle the cards.
 """
 import argparse
 import json
@@ -23,7 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FFMpegWriter, FuncAnimation
 
-from viewer_clips import BONES, IDX, VIEWER, load_clip
+from analytics_cup.viewer import BONES, IDX, VIEWER, load_clip
 
 ROLE_COL = {0: "#2a78d6", 1: "#b4b2ac", 2: "#eb6834"}
 INK, INK2 = "#0b0b0b", "#52514e"
