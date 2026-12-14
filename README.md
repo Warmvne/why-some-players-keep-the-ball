@@ -1,15 +1,8 @@
 # Beyond the 38%: What Body Pose Reveals Under Pressure
 
-Amine Bousmah & Marwane Boubekeur · SkillCorner × PySport Analytics Cup 2.0 · Research track · Body pose ·
+*Amine Bousmah & Marwane Boubekeur · Analytics Cup 2.0 (SkillCorner × PySport), Research track.*
+
 **Video:** [3 minutes on YouTube](VIDEO_LINK)
-
-With the same context, a player whose trunk leans into the ball keeps it more often under pressure. We measure what
-SkillCorner body pose adds to the CIES context model, on 1,832 A-League possessions.
-
-![Figure 1](figures/figure1.png)
-
-*Figure 1. Under high pressure, the context expects about 70% of balls kept in every third of trunk lean; the
-upright third keeps 61%, the engaged third 77% (thirds here, one SD in Table 1).*
 
 <!-- FIRST DRAFT, structure only. Plan of the subject sheet (section 5): six sections, 1,000 words at most,
      2 figures or tables in all (Table 1 and Figure 1). Updated rules: written in our own words and aligned with
@@ -21,7 +14,7 @@ upright third keeps 61%, the engaged third 77% (thirds here, one SD in Table 1).
 
 <!-- ~150 words. Video: what we did, why. The CIES opens the introduction; exploratory framing stated. -->
 
-### CIES Monthly Report 93: context explains 38% [Marwane]
+### CIES Monthly Report 93: context explains 38%
 
 The CIES used SkillCorner data from 7,050 matches. Team exposure to intense pressure and position explained about **38% of variation in retention between players** (R² = 0.379). The gap between observed and expected retention can flag players for recruitment. Technique, spatial orientation and perception are possible contributors that the model leaves unmeasured. [CIES Monthly Report 93](https://football-observatory.com/MonthlyReport93)
 
@@ -29,7 +22,7 @@ The CIES used SkillCorner data from 7,050 matches. Team exposure to intense pres
      retention under high pressure between players (R² = 0.379). The rest: technique, orientation, perception,
      which position data cannot measure. Do not compare our percentages with the 38%. -->
 
-### Question and exploratory framing [Amine] [Marwane]
+### Question and exploratory framing
 
 When a player receives under pressure, what does the body add to the context? Tracking gives positions; body pose adds trunk lean, hip orientation, arm span and head turns, the technique, orientation and perception the CIES could not measure. Our starting hypothesis was that scanning before the reception helps keep the ball. On two A-League matches, we explored 35 signals in about 250 tests, then fixed 30 tests before running them.
 
@@ -40,7 +33,7 @@ When a player receives under pressure, what does the body add to the context? Tr
 
 <!-- ~300 words. Video: how we approached it. -->
 
-### Speaking the CIES language: label, high pressure, context model [Marwane]
+### Speaking the CIES language: label, high pressure, context model
 
 The CIES counts a pressure episode as retained when the player keeps control or a teammate receives a pass. Our possession-level proxy counts a completed pass, continued team possession, a shot or a foul won. We exclude unknown endings and missing initial pressure. High pressure combines SkillCorner’s high and very high categories. Forward direction includes classifiable attempts, including failed passes.
 
@@ -49,7 +42,7 @@ We fit a context model on 18 matches without pose, using pressure, position, zon
 <!-- M1. Same definitions reproduced on the A-League; context model fitted on the 18 matches without pose,
      used as an offset (the possession-level CIES residual). -->
 
-### Body pose signals and quality control [Amine]
+### Body pose signals and quality control
 
 SkillCorner body pose gives 29 joints in 3D, 25 times per second. Joined to the dynamic events, it yields 1,832
 possessions with the carrier's skeleton, oriented so that the team always attacks the same way; a joint is used only
@@ -58,7 +51,7 @@ technique (trunk lean, arm span, shielding), orientation (hips to the goal) and 
 3 s before the ball arrives), read at the possession start, about 0.2 s before contact. Every lead was checked by eye
 in a 3D viewer.
 
-### Guardrails for two matches [Amine] [Marwane]
+### Guardrails for two matches
 
 We estimate associations with interpretable logistic regressions, team effects and 95% intervals clustered by player. Each lead must keep its direction in each match, within players and when each team is left out; permutations and a Benjamini–Hochberg correction over the 105 tests of the final catalogue follow. Every lead was replayed in the viewer. With two pose matches, the patterns stay exploratory.
 
@@ -69,7 +62,7 @@ We estimate associations with interpretable logistic regressions, team effects a
 
 <!-- ~250 words. Video: how we solved it (the factors in the viewer, Table 1). -->
 
-### Table 1: four body pose factors by CIES talent [Marwane]
+### Table 1: four body pose factors by CIES talent
 
 <!-- TABLE1:start -->
 
@@ -83,12 +76,14 @@ The within-player estimate uses conditional logistic regression; the team range 
 
 The receiving-foot result was sensitive to the estimated point of contact and is reported in the [consolidation notebook](notebooks/09_stress_testing_leads.ipynb). The complete 105-test catalogue with multiple-testing corrections is in the [signal appendix](docs/appendix_all_signals.md).
 
-### Figure 1: same expected retention, different bodies [Amine]
+### Figure 1: same expected retention, different bodies
 
-**Same expected retention, different bodies.** Figure 1 (top) compares, under high pressure, three thirds of trunk
-lean that the context rates alike: the upright third keeps 16 points fewer balls than the engaged third.
+![Figure 1](figures/figure1.png)
 
-### What body pose adds to the context [Amine]
+**Figure 1.** Under high pressure, the context expects about 70% of balls kept in every third of trunk lean; the
+upright third keeps 61%, the engaged third 77% (thirds here, one SD in Table 1).
+
+### What body pose adds to the context
 
 **Body pose explains how the ball goes forward more than whether it is kept.** The four factors raise the pseudo R²
 of the context model from 0.120 to 0.134 for retention and from 0.031 to 0.043 for forward passes. Tested on the other
@@ -98,20 +93,20 @@ match, they improve the forward pass (AUC 0.611 to 0.641), not retention.
 
 <!-- ~120 words. Video: implications and open-source potential. -->
 
-### For the coach and the recruiter [Amine] [Marwane]
+### For the coach and the recruiter
 
 A coach can replay receptions under pressure with the player, looking at trunk lean and hip opening, and turn them into training situations. A recruiter can read a player's retention against the context, as the CIES does, next to a body profile measured in the same situations.
 
 <!-- D, R7. Coach: trunk engaged, arms close, hips open to move forward. Recruiter: read the CIES residual
      with a body profile. -->
 
-### Limits and next steps [Amine] [Marwane]
+### Limits and next steps
 
 The two pose matches cover four teams. Wrist estimates, camera coverage and the timing of the first touch affect what we can measure. More matches and video-checked contacts would show whether the trunk and scan patterns repeat.
 
 <!-- 2 matches, exploratory, measurement (wrists, contact time); to confirm on more matches: scans and trunk. -->
 
-### Open-source potential [Amine]
+### Open-source potential
 
 The `analytics_cup` package (MIT) turns any SkillCorner body pose file into football signals, judges them against a
 CIES-style context model and replays every possession in a 3D viewer. Tested on SkillCorner's official sample, it
@@ -120,8 +115,6 @@ rebuilds every number in four commands, so each new body pose release can confir
 ## How to run
 
 <!-- ~80 words, numbered steps; total time to note after the clean-environment test (L8). -->
-
-[Amine] [Marwane]
 
 `src/analytics_cup/` holds the package, `scripts/` the commands, `notebooks/` the exploration (00 to 10), `tests/`
 the unit tests.
@@ -139,8 +132,12 @@ uv run --frozen pytest                                         # 12 tests
 
 Then run `submission.ipynb` (every number, Table 1 and Figure 1, under 1 min). Checked on a fresh clone (Windows 11).
 
-**Libraries reused:** numpy, pandas, pyarrow, scipy, scikit-learn, statsmodels, matplotlib, huggingface-hub. All
-signals and models are our own code. Licence: [MIT](LICENSE.md).
+Built on numpy, pandas, pyarrow, scipy, scikit-learn, statsmodels and matplotlib; the signals, models and viewer are
+ours. [MIT licence](LICENSE.md).
+
+**Go further:** [data and join](notebooks/00_bodypose_and_join.ipynb) ·
+[pose exploration](notebooks/08_exploration_pose.ipynb) · [stress tests](notebooks/09_stress_testing_leads.ipynb) ·
+[quality control](notebooks/quality_control.ipynb) · [all 105 tests](docs/appendix_all_signals.md).
 
 <!-- Viewer notes to fold into the text: it lists the 1,832 possessions of the two pose matches, filters by match,
      team, pressure, outcome, start and end, sorts by body measure and replays each possession in 3D. It exports
