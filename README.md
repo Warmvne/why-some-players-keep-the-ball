@@ -53,7 +53,7 @@ in a 3D viewer.
 
 ### Guardrails for two matches
 
-We estimate associations with interpretable logistic regressions, team effects and 95% intervals clustered by player. Each lead must keep its direction in each match, within players and when each team is left out; permutations and a Benjamini–Hochberg correction over the 105 tests of the final catalogue follow. Every lead was replayed in the viewer. With two pose matches, the patterns stay exploratory.
+We estimate associations with interpretable logistic regressions, team effects and 95% intervals clustered by player. Each lead must keep its direction in each match, within players and when each team is left out; permutations and a Benjamini–Hochberg correction over the 105 tests of the final catalogue (35 signals × 3 outcomes) follow. Every lead was replayed in the viewer. With two pose matches, the patterns stay exploratory.
 
 <!-- M4a, M4b (Amine), R2, R4 (Marwane). CI, same sign in both matches, same player, one team out,
      permutation, multiple testing (M4e, Marwane), check by eye in the viewer; why no machine learning. -->
@@ -87,7 +87,7 @@ upright third keeps 61%, the engaged third 77% (thirds here, one SD in Table 1).
 
 **Body pose explains how the ball goes forward more than whether it is kept.** The four factors raise the pseudo R²
 of the context model from 0.120 to 0.134 for retention and from 0.031 to 0.043 for forward passes. Tested on the other
-match, they improve the forward pass (AUC 0.611 to 0.641), not retention.
+match, they improve the forward pass (AUC 0.611 to 0.641), not retention. These pseudo R² are per possession: they are not on the same scale as the CIES 38%, measured between players.
 
 ## Conclusion
 
