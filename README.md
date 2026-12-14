@@ -1,14 +1,21 @@
 # Beyond the 38%: What Body Pose Reveals Under Pressure
 
-*Analytics Cup 2.0 (SkillCorner × PySport), Research track. Amine and Marwane.*
+Amine Bousmah & Marwane Boubekeur · SkillCorner × PySport Analytics Cup 2.0 · Research track · Body pose ·
+**Video:** [3 minutes on YouTube](VIDEO_LINK)
+
+With the same context, a player whose trunk leans into the ball keeps it more often under pressure. We measure what
+SkillCorner body pose adds to the CIES context model, on 1,832 A-League possessions.
+
+![Figure 1](figures/figure1.png)
+
+*Figure 1. Under high pressure, the context expects about 70% of balls kept in every third of trunk lean; the
+upright third keeps 61%, the engaged third 77% (thirds here, one SD in Table 1).*
 
 <!-- FIRST DRAFT, structure only. Plan of the subject sheet (section 5): six sections, 1,000 words at most,
      2 figures or tables in all (Table 1 and Figure 1). Updated rules: written in our own words and aligned with
      the 3-minute video, which follows the same order (what we did, why, how, implications and open-source
      potential); reproduction in a clean environment documented. Each part carries, in brackets, who did the
      work behind it (Responsable field of the Notion tasks) and writes it. Word budgets in comments. -->
-
-> 3-minute video: *YouTube link to come* [Marwane]
 
 ## Introduction
 
@@ -70,7 +77,7 @@ We estimate associations with interpretable logistic regressions, team effects a
 
 <!-- TABLE1:end -->
 
-Trunk lean under high pressure is the strongest lead (+6.8 points of balls kept per SD, same sign in both matches). Hips open to goal go with more forward passes (+5.4 points), wide arms with fewer balls kept (−2.5), an estimate that weakens with better wrist measurement. Scans, our starting hypothesis, stay uncertain (OR 1.21, 95% CI 0.89–1.64).
+**Trunk lean under high pressure is the strongest lead** (+6.8 points of balls kept per SD, same sign in both matches). Hips open to goal go with more forward passes (+5.4 points), wide arms with fewer balls kept (−2.5), an estimate that weakens with better wrist measurement. Scans, our starting hypothesis, stay uncertain (OR 1.21, 95% CI 0.89–1.64).
 
 The within-player estimate uses conditional logistic regression; the team range comes from four refits, each omitting one team.
 
@@ -78,16 +85,14 @@ The receiving-foot result was sensitive to the estimated point of contact and is
 
 ### Figure 1: same expected retention, different bodies [Amine]
 
-![Figure 1](figures/figure1.png)
-
-**Figure 1.** Under high pressure, the context expects about 70% of balls kept in every third of trunk lean; the
-upright third keeps 61%, the engaged third 77% (thirds here, one SD in Table 1).
+**Same expected retention, different bodies.** Figure 1 (top) compares, under high pressure, three thirds of trunk
+lean that the context rates alike: the upright third keeps 16 points fewer balls than the engaged third.
 
 ### What body pose adds to the context [Amine]
 
-The four factors raise the pseudo R² of the context model from 0.120 to 0.134 for retention and from 0.031 to 0.043
-for forward passes. Tested on the other match, they improve the forward pass (AUC 0.611 to 0.641), not retention.
-Body pose explains how the ball goes forward more than whether it is kept.
+**Body pose explains how the ball goes forward more than whether it is kept.** The four factors raise the pseudo R²
+of the context model from 0.120 to 0.134 for retention and from 0.031 to 0.043 for forward passes. Tested on the other
+match, they improve the forward pass (AUC 0.611 to 0.641), not retention.
 
 ## Conclusion
 
@@ -121,14 +126,21 @@ rebuilds every number in four commands, so each new body pose release can confir
 `src/analytics_cup/` holds the package, `scripts/` the commands, `notebooks/` the exploration (00 to 10), `tests/`
 the unit tests.
 
-1. `uv sync --frozen`
-2. `uv run --frozen python scripts/download_data.py --no-tracking` (open data and body pose, about 6.6 GB, streamed)
-3. `uv run --frozen python scripts/run_extraction.py` (pose signals per possession, in `data/derived/`)
-4. Run `submission.ipynb` (every number, Table 1 and Figure 1); `uv run --frozen python scripts/make_table1.py --check` checks Table 1 above
-5. Viewer: `uv run --frozen python scripts/build_viewer.py --serve`, then http://localhost:8000
+Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
-Checked on a fresh clone (Windows 11, Python 3.12): download about 3 min on a fast connection, extraction about 3 min,
-notebook under 1 min, viewer export about 6 min; `uv run --frozen pytest` passes (12 tests).
+```bash
+uv sync --frozen
+uv run --frozen python scripts/download_data.py --no-tracking  # open data + body pose, ~6.6 GB, ~3 min
+uv run --frozen python scripts/run_extraction.py               # pose signals per possession, ~3 min
+uv run --frozen python scripts/make_table1.py --check          # checks Table 1 above
+uv run --frozen python scripts/build_viewer.py --serve         # 3D viewer, ~6 min, http://localhost:8000
+uv run --frozen pytest                                         # 12 tests
+```
+
+Then run `submission.ipynb` (every number, Table 1 and Figure 1, under 1 min). Checked on a fresh clone (Windows 11).
+
+**Libraries reused:** numpy, pandas, pyarrow, scipy, scikit-learn, statsmodels, matplotlib, huggingface-hub. All
+signals and models are our own code. Licence: [MIT](LICENSE.md).
 
 <!-- Viewer notes to fold into the text: it lists the 1,832 possessions of the two pose matches, filters by match,
      team, pressure, outcome, start and end, sorts by body measure and replays each possession in 3D. It exports
