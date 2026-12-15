@@ -17,6 +17,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+plt.rcParams["svg.hashsalt"] = "analytics-cup"  # fixed ids: same SVG on every run
 import numpy as np
 import pandas as pd
 
@@ -125,7 +126,8 @@ def main():
              "Two A-League 2024/25 matches with SkillCorner body pose.", fontsize=7.8, color=INK2, linespacing=1.4)
     os.makedirs(a.out, exist_ok=True)
     for ext in ("png", "svg"):
-        fig.savefig(os.path.join(a.out, f"figure1.{ext}"), dpi=200, facecolor="white")
+        fig.savefig(os.path.join(a.out, f"figure1.{ext}"), dpi=200, facecolor="white",
+                    metadata={"Date": None} if ext == "svg" else None)  # no date: same SVG on every run
     print(hp.round(3).to_string()); print(other.round(3).to_string())
 
 

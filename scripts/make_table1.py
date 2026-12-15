@@ -102,7 +102,7 @@ def render_figure(rows: list[dict], out: Path = FIGURES) -> list[Path]:
 
     INK, INK2, GRID, BLUE = "#0b0b0b", "#52514e", "#e6e5e1", "#257de0"
     MUTED = "#8a8984"
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9})
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "svg.hashsalt": "analytics-cup"})  # fixed SVG ids
     n = len(rows)
     fig = plt.figure(figsize=(12.5, 1.2 * n + 1.9), facecolor="white")
     # three zones: text | forest | effect and evidence
@@ -167,7 +167,7 @@ def render_figure(rows: list[dict], out: Path = FIGURES) -> list[Path]:
              "+0.5 SD, at the mean. Errors clustered by player.", ha="left", fontsize=7, color=INK2)
     out.mkdir(exist_ok=True)
     paths = [out / "table1.png", out / "table1.svg"]
-    fig.savefig(paths[0], dpi=200); fig.savefig(paths[1])
+    fig.savefig(paths[0], dpi=200); fig.savefig(paths[1], metadata={"Date": None})  # no date: same SVG on every run
     plt.close(fig)
     return paths
 
