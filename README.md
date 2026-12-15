@@ -1,6 +1,6 @@
 # Beyond the 38%: What Body Pose Reveals Under Pressure
 
-*Amine Bousmah & Marwane Boubekeur · Analytics Cup 2.0 (SkillCorner × PySport), Research track.*
+*Amine Bousmah & Marwane Boubekeur · Analytics Cup 2.0 (SkillCorner × PySport) · Football · Europe.*
 
 **Video:** [3 minutes on YouTube](VIDEO_LINK)
 
@@ -53,7 +53,7 @@ in a 3D viewer.
 
 ### Guardrails for two matches
 
-We estimate associations with interpretable logistic regressions, team effects and 95% intervals clustered by player. Each lead must keep its direction in each match, within players and when each team is left out; permutations and a Benjamini–Hochberg correction over the 105 tests of the final catalogue (35 signals × 3 outcomes) follow. Every lead was replayed in the viewer. With two pose matches, the patterns stay exploratory.
+We estimate associations with interpretable logistic regressions, team effects and 95% intervals clustered by player. Each lead must keep its direction in each match, within players and when each team is left out; permutations and a Benjamini–Hochberg correction over the 105 tests of the final catalogue (35 signals × 3 outcomes) follow. With two pose matches, the patterns stay exploratory.
 
 <!-- M4a, M4b (Amine), R2, R4 (Marwane). CI, same sign in both matches, same player, one team out,
      permutation, multiple testing (M4e, Marwane), check by eye in the viewer; why no machine learning. -->
@@ -72,8 +72,6 @@ We estimate associations with interpretable logistic regressions, team effects a
 
 **Trunk lean under high pressure is the strongest lead** (+6.8 points of balls kept per SD, same sign in both matches). Hips open to goal go with more forward passes (+5.4 points), wide arms with fewer balls kept (−2.5), an estimate that weakens with better wrist measurement. Scans, our starting hypothesis, stay uncertain (OR 1.21, 95% CI 0.89–1.64).
 
-The within-player estimate uses conditional logistic regression; the team range comes from four refits, each omitting one team.
-
 The receiving-foot result was sensitive to the estimated point of contact and is reported in the [consolidation notebook](notebooks/09_stress_testing_leads.ipynb). The complete 105-test catalogue with multiple-testing corrections is in the [signal appendix](docs/appendix_all_signals.md).
 
 ### Figure 1: same expected retention, different bodies
@@ -81,7 +79,7 @@ The receiving-foot result was sensitive to the estimated point of contact and is
 ![Figure 1](figures/figure1.png)
 
 **Figure 1.** Under high pressure, the context expects about 70% of balls kept in every third of trunk lean; the
-upright third keeps 61%, the engaged third 77% (thirds here, one SD in Table 1).
+upright third keeps 61%, the engaged third 77%.
 
 ### What body pose adds to the context
 
@@ -109,8 +107,7 @@ The two pose matches cover four teams. Wrist estimates, camera coverage and the 
 ### Open-source potential
 
 The `analytics_cup` package (MIT) turns any SkillCorner body pose file into football signals, judges them against a
-CIES-style context model and replays every possession in a 3D viewer. Tested on SkillCorner's official sample, it
-rebuilds every number in four commands, so each new body pose release can confirm or reject our leads.
+CIES-style context model and replays every possession in a 3D viewer. It rebuilds every number in four commands, so each new body pose release can confirm or reject our leads.
 
 ## How to run
 
@@ -132,8 +129,7 @@ uv run --frozen pytest                                         # 12 tests
 
 Then run `submission.ipynb` (every number, Table 1 and Figure 1, under 1 min). Checked on a fresh clone (Windows 11).
 
-Built on numpy, pandas, pyarrow, scipy, scikit-learn, statsmodels and matplotlib; the signals, models and viewer are
-ours. [MIT licence](LICENSE.md).
+Libraries: numpy, pandas, pyarrow, scipy, scikit-learn, statsmodels, matplotlib. [MIT licence](LICENSE.md).
 
 **Go further:** [data and join](notebooks/00_bodypose_and_join.ipynb) ·
 [pose exploration](notebooks/08_exploration_pose.ipynb) · [stress tests](notebooks/09_stress_testing_leads.ipynb) ·
