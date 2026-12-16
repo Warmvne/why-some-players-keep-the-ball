@@ -1,6 +1,6 @@
 # Beyond the 38%
 
-### What body pose reveals under pressure, measured on SkillCorner's open body pose data
+### What body pose reveals under pressure
 
 *Amine Bousmah & Marwane Boubekeur · Analytics Cup 2.0 (SkillCorner × PySport) · Football · Europe.*
 
@@ -9,9 +9,9 @@
 **In short (A-League 2024/25, 2 matches, 1,832 possessions):**
 
 1. **Leaning the trunk in goes with more balls kept under high pressure:** 77% against 61% for the most upright
-   third, at the same expected 70%.
-2. **Hips open to goal go with more forward passes** (+5.4 points), the result that holds best on the other match.
-3. **Scans, our starting hypothesis, stay uncertain.** Every result is exploratory.
+   third (Figure 1).
+2. **Hips open to goal go with more forward passes** (+5.4 points).
+3. **Scans, our starting hypothesis, stay uncertain.**
 
 ---
 
@@ -44,7 +44,7 @@ in a 3D viewer.
 
 ### Guardrails for two matches
 
-We estimate associations with interpretable logistic regressions, team effects and 95% intervals clustered by player. Each lead must keep its direction in each match, within players and when each team is left out; permutations and a Benjamini–Hochberg correction over the 105 tests of the final catalogue (35 signals × 3 outcomes) follow. With two pose matches, the patterns stay exploratory.
+We estimate associations with interpretable logistic regressions, team effects and 95% intervals clustered by player. Each lead must keep its direction in each match, within players and when each team is left out; permutations and a Benjamini–Hochberg correction over the 105 tests of the final catalogue (35 signals × 3 outcomes, [appendix](docs/appendix_all_signals.md)) follow. With two pose matches, the patterns stay exploratory.
 
 ## Results
 
@@ -90,25 +90,18 @@ CIES-style context model and replays every possession in a 3D viewer. It rebuild
 
 ## How to run
 
-`src/analytics_cup/` holds the package, `scripts/` the commands, `notebooks/` the exploration (00 to 10), `tests/`
-the unit tests.
-
 Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --frozen
-uv run --frozen python scripts/download_data.py --no-tracking  # open data + body pose, ~6.6 GB, ~3 min
-uv run --frozen python scripts/run_extraction.py               # pose signals per possession, ~3 min
-uv run --frozen python scripts/make_table1.py --check          # checks Table 1 above
-uv run --frozen python scripts/build_viewer.py --serve         # 3D viewer, ~6 min, http://localhost:8000
-uv run --frozen pytest                                         # 12 tests
+uv run --frozen python scripts/download_data.py --no-tracking  # ~6.6 GB, ~3 min
+uv run --frozen python scripts/run_extraction.py               # ~3 min
+uv run --frozen python scripts/make_table1.py --check
+uv run --frozen python scripts/build_viewer.py --serve         # 3D viewer, localhost:8000
+uv run --frozen pytest
 ```
 
 Then run `submission.ipynb` (every number, Table 1 and Figure 1, under 1 min). Checked on a fresh clone (Windows 11).
-
-**Go further:** [data and join](notebooks/00_bodypose_and_join.ipynb) ·
-[pose exploration](notebooks/08_exploration_pose.ipynb) · [stress tests](notebooks/09_stress_testing_leads.ipynb) ·
-[quality control](notebooks/quality_control.ipynb) · [all 105 tests](docs/appendix_all_signals.md).
 
 ## References
 
@@ -117,5 +110,4 @@ Then run `submission.ipynb` (every number, Table 1 and Figure 1, under 1 min). C
 
 ---
 
-[MIT licence](LICENSE.md). Data: SkillCorner open data and body pose (A-League 2024/25). Libraries: numpy, pandas,
-pyarrow, scipy, scikit-learn, statsmodels, matplotlib.
+[MIT licence](LICENSE.md). Data: SkillCorner open data and body pose (A-League 2024/25).
