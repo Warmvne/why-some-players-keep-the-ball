@@ -4,7 +4,7 @@
 
 *Amine Bousmah & Marwane Boubekeur · Analytics Cup 2.0 (SkillCorner × PySport) · Football · Europe.*
 
-▶ **Video (2:58):** [YouTube](VIDEO_LINK)
+▶ **Video (2:58):** [YouTube](https://youtu.be/F_rClg7-Osk)
 
 **In short (A-League 2024/25, 2 matches, 1,832 possessions):**
 
