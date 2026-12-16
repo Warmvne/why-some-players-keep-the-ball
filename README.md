@@ -1,8 +1,19 @@
-# Beyond the 38%: What Body Pose Reveals Under Pressure
+# Beyond the 38%
+
+### What body pose reveals under pressure, measured on SkillCorner's open body pose data
 
 *Amine Bousmah & Marwane Boubekeur · Analytics Cup 2.0 (SkillCorner × PySport) · Football · Europe.*
 
-**Video:** [3 minutes on YouTube](VIDEO_LINK)
+▶ **Video (2:58):** [YouTube](VIDEO_LINK)
+
+**In short (A-League 2024/25, 2 matches, 1,832 possessions):**
+
+1. **Leaning the trunk in goes with more balls kept under high pressure:** 77% against 61% for the most upright
+   third, at the same expected 70%.
+2. **Hips open to goal go with more forward passes** (+5.4 points), the result that holds best on the other match.
+3. **Scans, our starting hypothesis, stay uncertain.** Every result is exploratory.
+
+---
 
 ## Introduction
 
@@ -47,7 +58,7 @@ We estimate associations with interpretable logistic regressions, team effects a
 
 **Trunk lean under high pressure is the strongest lead** (+6.8 points of balls kept per SD, same sign in both matches). Hips open to goal go with more forward passes (+5.4 points), wide arms with fewer balls kept (−2.5), an estimate that weakens with better wrist measurement. Scans, our starting hypothesis, stay uncertain (OR 1.21, 95% CI 0.89–1.64).
 
-The receiving-foot result was sensitive to the estimated point of contact and is reported in the [consolidation notebook](notebooks/09_stress_testing_leads.ipynb). The complete 105-test catalogue with multiple-testing corrections is in the [signal appendix](docs/appendix_all_signals.md).
+The receiving-foot result was sensitive to the estimated point of contact and is reported in the [consolidation notebook](notebooks/09_stress_testing_leads.ipynb).
 
 ### Figure 1: same expected retention, different bodies
 
@@ -95,8 +106,6 @@ uv run --frozen pytest                                         # 12 tests
 
 Then run `submission.ipynb` (every number, Table 1 and Figure 1, under 1 min). Checked on a fresh clone (Windows 11).
 
-Libraries: numpy, pandas, pyarrow, scipy, scikit-learn, statsmodels, matplotlib. [MIT licence](LICENSE.md).
-
 **Go further:** [data and join](notebooks/00_bodypose_and_join.ipynb) ·
 [pose exploration](notebooks/08_exploration_pose.ipynb) · [stress tests](notebooks/09_stress_testing_leads.ipynb) ·
 [quality control](notebooks/quality_control.ipynb) · [all 105 tests](docs/appendix_all_signals.md).
@@ -106,3 +115,7 @@ Libraries: numpy, pandas, pyarrow, scipy, scikit-learn, statsmodels, matplotlib.
 - Poli, Ravenel and Besson (2024). [Playing under high pressure and ball retention, CIES MR 93](https://football-observatory.com/MonthlyReport93).
 - SkillCorner. [Football Open Data](https://github.com/SkillCorner/opendata) and [A-League Body Pose data](https://huggingface.co/datasets/SkillCorner/opendata-bodypose).
 
+---
+
+[MIT licence](LICENSE.md). Data: SkillCorner open data and body pose (A-League 2024/25). Libraries: numpy, pandas,
+pyarrow, scipy, scikit-learn, statsmodels, matplotlib.
